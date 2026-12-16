@@ -36,7 +36,7 @@ What held up there, and is kept:
 What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 
 ```
-pm.toml              project config (committed)
+pm.config            project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 CLAUDE.md            "@AGENTS.md" (Claude Code adapter)
 STATUS.md            dashboard
@@ -50,7 +50,7 @@ reference/           optional shared reference (inventories, query recipes)
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
   templates/            optional overrides of the plugin's templates
-.gitignore           raw/, .gitlock, pm.local.toml
+.gitignore           raw/, .gitlock, pm.local.config
 ```
 
 The project's own rules (its context, goals, conventions for its repos) stay in `AGENTS.md`, which every agent tool already loads.
@@ -58,7 +58,7 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 
 ### Meta home
 
-Two modes, set in `pm.toml`:
+Two modes, set in `pm.config`:
 
 - `separate` (default): the meta is its own repo; sessions start in it and reach code repos through the tool's extra-directories setting.
   Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
@@ -68,43 +68,43 @@ Two modes, set in `pm.toml`:
 
 ## Configuration
 
-Committed `pm.toml` holds what's true for everyone; gitignored `pm.local.toml` (or user-level `~/.config/pm/config.toml`) holds what differs per machine or person, chiefly where repos are cloned. **[multi-user]**: local paths can't be committed once two people share a project.
+Committed `pm.config` holds what's true for everyone; gitignored `pm.local.config` holds what differs per machine or person, chiefly where repos are cloned. **[multi-user]**: local paths can't be committed once two people share a project.
 The plugin system's `userConfig` could hold these too, but only hooks and skill text can read it, not the CLI run from a shell, and it ties the core to one tool.
 
-```toml
+Both files use git-config format, read with `git config -f`: every user already has `git`, so there's no parser to ship (compatible CLI tools, below).
+
+```ini
 [project]
-name = "home-infra"
-
-[[people]]                 # [multi-user] replaces a hardcoded name
-name = "Alex"
-handle = "alex"            # used in "Waiting on" lists
-role = "owner"             # owner | member; owners give go-aheads by default
-
+	name = home-infra
+[person "alex"]                ; [multi-user] replaces a hardcoded name; the subsection is the handle used in "Waiting on" lists
+	name = Alex
+	role = owner               ; owner | member; owners give go-aheads by default
 [meta]
-mode = "separate"          # separate | branch
-push = "always"            # always | ask: may sessions push meta without asking
-
-[[repos]]
-name = "infra"
-remote = "git@github.com:example/infra.git"
-default_branch = "main"
-push = "ask"               # ask | always | never: pushes to the default branch
-worktrees = "{root}/{name}.{branch}"
-
-[checks]                   # per check: "error" | "note" | "off", for gradual adoption
-handoff_lines = { level = "error", max = 15 }
-status_notes = { level = "error", max = 250 }
-bare_hashes = "note"
-
+	mode = separate            ; separate | branch
+	push = always              ; always | ask: may sessions push meta without asking
+[repo "infra"]
+	remote = git@github.com:example/infra.git
+	defaultBranch = main
+	push = ask                 ; ask | always | never: pushes to the default branch
+	worktrees = {root}/{name}.{branch}
+[check "handoffLines"]         ; level: error | note | off, for gradual adoption
+	level = error
+	max = 15
+[check "statusNotes"]
+	level = error
+	max = 250
+[check "bareHashes"]
+	level = note
 [features]
-coordinator = true
-docs = false               # an external reading surface the coordinator maintains
+	coordinator = true
+	docs = false               ; an external reading surface the coordinator maintains
 ```
 
-```toml
-# pm.local.toml (gitignored)
-root = "~/dev"             # where repos and worktrees live on this machine
-me = "alex"                # which [[people]] entry this machine's sessions act for
+```ini
+; pm.local.config (gitignored)
+[local]
+	root = ~/dev               ; where repos and worktrees live on this machine
+	me = alex                  ; which person this machine's sessions act for
 ```
 
 ## Branch manifest
@@ -124,8 +124,8 @@ It replaces prose "Branches:" lines and a central repos inventory, and lives whe
 
 ## Decisions without numbers
 
-**[multi-user]** **[decide]**: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
-Proposal: a decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
+**[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
+A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
 A check enforces unique names, an index matching the entries, and `Superseded by` markers that resolve.
 
 ## Plugin repo layout
@@ -154,9 +154,13 @@ A second tool gets its own adapter directory and manifest when a user needs it.
 It lives in `scripts/`, not the plugin's `bin/`: `bin/` would put it on the PATH, but claude.ai and Cowork refuse to install plugins that contain `bin/`.
 Skills call it as `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (substituted in skill text), hooks through the same variable; a user who wants a bare `pm` links it onto their PATH.
 
-**[decide]** language: Python 3.11+ standard library only (`tomllib`), one file to start.
-The existing checks are ~400 lines of bash and awk; markdown tables, TOML, link resolution and git state across many repos are past what bash does cleanly, and Python is on every target machine.
-Alternatives: bash plus `jq` with a JSON config (no new runtime, worse to read and write), or a compiled binary (release builds for every platform).
+Priorities, decided: compatibility first, maintainability second, capability third.
+So: no tool beyond what every user already has, and config in git-config format rather than TOML.
+
+**[decide]** language, between two compatible options:
+
+- Bash that runs on bash 3.2 (macOS), with POSIX `awk`/`sed`/`grep` and `git` only: runs wherever Claude Code does (on Windows it needs Git Bash already); the cost is BSD vs. GNU differences and harder tests.
+- Python 3.9+ standard library only, reading config through `git config`: present wherever `git` came from Apple's command-line tools and on mainstream Linux, not on stock Windows; easier to maintain and test.
 
 Commands, all read-only unless noted:
 
@@ -199,7 +203,7 @@ When a skill proves wrong in a session:
 
 | Event | Does |
 | --- | --- |
-| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.toml` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere. |
+| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.config` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere. |
 | `PreCompact` (`manual`) | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through. |
 | `PreCompact` (`auto`) | Never block (a full context could wedge); steer the summary to keep the handoff state. |
 | `PreToolUse` (`Bash`) | While `.gitlock` exists in a checkout, deny git writes there. |
@@ -227,8 +231,8 @@ Attribution isn't a core rule: each committer's own git config and tool settings
 
 Everything marked **[multi-user]** above, in one list:
 
-1. People and roles in `pm.toml`; "Waiting on" lists keyed by handle.
-2. Machine paths in `pm.local.toml`, never committed.
+1. People and roles in `pm.config`; "Waiting on" lists keyed by handle.
+2. Machine paths in `pm.local.config`, never committed.
 3. Decision IDs are names, not numbers.
 4. The go-ahead names who approves: whoever asked, or an owner.
 5. Attribution from each committer's config, never set by the plugin.
