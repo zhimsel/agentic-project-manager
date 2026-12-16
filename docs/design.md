@@ -157,10 +157,9 @@ Skills call it as `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (substituted in skill text)
 Priorities, decided: compatibility first, maintainability second, capability third.
 So: no tool beyond what every user already has, and config in git-config format rather than TOML.
 
-**[decide]** language, between two compatible options:
-
-- Bash that runs on bash 3.2 (macOS), with POSIX `awk`/`sed`/`grep` and `git` only: runs wherever Claude Code does (on Windows it needs Git Bash already); the cost is BSD vs. GNU differences and harder tests.
-- Python 3.9+ standard library only, reading config through `git config`: present wherever `git` came from Apple's command-line tools and on mainstream Linux, not on stock Windows; easier to maintain and test.
+Language, decided: Python 3.9+, standard library only, reading config through `git config`.
+It's present wherever `git` came from Apple's command-line tools and on mainstream Linux, and the `--facts` checks (joins across READMEs, repos and decisions) are far easier to maintain and test than in bash and awk.
+Windows isn't supported; bash with POSIX tools would have been the choice if it were.
 
 Commands, all read-only unless noted:
 
