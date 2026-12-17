@@ -1,0 +1,25 @@
+config:
+  default: true
+  MD007:
+    indent: 4
+  # One sentence per line, never wrapped: lines are as long as their sentence.
+  MD013: false
+  # "# Decisions" > "## Decisions" is fine; repeats among siblings aren't.
+  MD024:
+    siblings_only: true
+  MD028: false
+  # `<placeholder>` text in templates isn't HTML.
+  MD033: false
+  MD049:
+    style: consistent
+  MD059: false
+  # Tables aligned in the source: they're read raw in editors and diffs.
+  MD060:
+    style: aligned
+  # git-config examples are tab-indented, as git writes them.
+  MD010:
+    code_blocks: false
+
+ignores:
+  # A one-line import of AGENTS.md, not a document.
+  - CLAUDE.md

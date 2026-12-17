@@ -12,4 +12,10 @@ Design: [docs/design.md](docs/design.md).
 
 ## Markdown
 
-- Align table columns (the `|`s) in the source: tables are read raw in editors and diffs, not just rendered.
+- `markdownlint` enforces the style ([`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml) says why each setting differs from the defaults), for example aligned tables: they're read raw in editors and diffs, not just rendered.
+
+## Testing
+
+- Run `just setup` once to install the git hooks (`pre-commit`: whitespace, YAML/JSON, `markdownlint`, the tests); `just lint` runs them all.
+- Run the tests with `just test`; CI runs them on Linux and macOS, on Python 3.9 and the newest.
+- Checks are tested against copies of the fixture projects in `tests/fixtures/`: `good/` passes every check, and each test breaks one thing.
