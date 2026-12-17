@@ -48,6 +48,7 @@ reference/           optional shared reference (inventories, query recipes)
 .pm/
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
+  review-log.md         the review skill's run log
   templates/            optional overrides of the plugin's templates
 .gitignore           raw/, .gitlock, pm.local.conf
 ```
