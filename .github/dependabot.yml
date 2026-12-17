@@ -1,0 +1,18 @@
+# .tool-versions (mise/asdf) isn't a Dependabot ecosystem; bump it by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # One PR per ecosystem a month, not one per action.
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      pre-commit:
+        patterns: ["*"]
