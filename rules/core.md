@@ -40,5 +40,5 @@ When a skill proves wrong or causes friction in a session (not for a hypothetica
 
 - **Project-specific lesson:** edit the overlay, and commit it in the meta.
 - **Generic lesson, development mode** (`${CLAUDE_PLUGIN_ROOT}/scripts/pm dev` prints `development: <checkout>`): edit the skill in that checkout, and commit it separately on a branch.
-  If it prints `unsure`, ask the user.
+  If it prints `unsure`, ask the user, and record the answer with `pm dev --record yes|no` so later sessions don't ask again.
 - **Generic lesson otherwise:** append it to `.pm/lessons.md` (what happened, the proposed fix); a development-mode session or the maintainer takes it upstream.

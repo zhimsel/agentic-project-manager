@@ -332,11 +332,25 @@ def cmd_init(args):
     return 0
 
 
+def user_config():
+    # Per machine and user, not per project: whether this machine develops the
+    # plugin doesn't depend on which project a session is in.
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "pm" / "config"
+
+
 def cmd_dev(args):
     # Agent tools load a plugin under development in place (from its checkout)
     # and copy release installs into a plugin cache, so where this script runs
     # from tells the two apart, per machine, with nothing to configure.
     root = PLUGIN_ROOT
+    key = f"plugin.{root}.dev"
+    if args.record:
+        conf = user_config()
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        git("config", "-f", str(conf), key, "true" if args.record == "yes" else "false", cwd=root)
+        print(f"recorded in {conf}")
+        return 0
     if "cache" in root.parts and "plugins" in root.parts[: root.parts.index("cache")]:
         print(f"release: {root} (an installed copy)")
         return 0
@@ -347,7 +361,13 @@ def cmd_dev(args):
     if Path(top.stdout.strip()).resolve() == root and os.access(root, os.W_OK):
         print(f"development: {root}")
         return 0
-    print(f"unsure: {root} is inside a git checkout ({top.stdout.strip()}) but not a writable checkout root; ask the user")
+    recorded = git("config", "-f", str(user_config()), "--type", "bool", key, cwd=root, check=False)
+    if recorded.returncode == 0:
+        mode = "development" if recorded.stdout.strip() == "true" else "release"
+        print(f"{mode}: {root} (recorded in {user_config()})")
+        return 0
+    print(f"unsure: {root} is inside a git checkout ({top.stdout.strip()}) but not a writable checkout root; "
+          "ask the user, then record the answer with `pm dev --record yes|no`")
     return 0
 
 
@@ -368,6 +388,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")
+    p.add_argument("--record", choices=("yes", "no"), help="record the user's answer for this plugin path (writes)")
     p.set_defaults(func=cmd_dev)
 
     args = parser.parse_args(argv)

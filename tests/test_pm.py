@@ -1,6 +1,7 @@
 """Tests for scripts/pm, run against copies of the fixture projects in tests/fixtures/."""
 
 import datetime
+import os
 import shutil
 import subprocess
 import sys
@@ -298,14 +299,17 @@ class DevTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
+        self.env = {**os.environ, "XDG_CONFIG_HOME": str(self.tmp / "config")}
 
-    def dev(self, plugin, git_root=None):
-        (plugin / "scripts").mkdir(parents=True)
-        shutil.copy(PM, plugin / "scripts" / "pm")
+    def dev(self, plugin, git_root=None, *args):
+        if not (plugin / "scripts" / "pm").exists():
+            (plugin / "scripts").mkdir(parents=True)
+            shutil.copy(PM, plugin / "scripts" / "pm")
         if git_root is not None:
             subprocess.run(GIT + ["init", "-q"], cwd=git_root, check=True)
         result = subprocess.run(
-            [sys.executable, str(plugin / "scripts" / "pm"), "dev"], capture_output=True, text=True
+            [sys.executable, str(plugin / "scripts" / "pm"), "dev", *args],
+            capture_output=True, text=True, env=self.env,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
@@ -325,6 +329,15 @@ class DevTest(unittest.TestCase):
         plugin = self.tmp / "monorepo" / "pm"
         plugin.mkdir(parents=True)
         self.assertTrue(self.dev(plugin, git_root=plugin.parent).startswith("unsure:"))
+
+    def test_recorded_answer(self):
+        plugin = self.tmp / "monorepo" / "pm"
+        plugin.mkdir(parents=True)
+        self.dev(plugin, plugin.parent, "--record", "yes")
+        self.assertTrue((self.tmp / "config" / "pm" / "config").is_file())
+        self.assertTrue(self.dev(plugin).startswith("development:"))
+        self.dev(plugin, None, "--record", "no")
+        self.assertTrue(self.dev(plugin).startswith("release:"))
 
 
 if __name__ == "__main__":
