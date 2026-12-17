@@ -19,3 +19,9 @@ Design: [docs/design.md](docs/design.md).
 - Run `just setup` once to install the git hooks (`pre-commit`: whitespace, YAML/JSON, `markdownlint`, the tests); `just lint` runs them all.
 - Run the tests with `just test`; CI runs them on Linux and macOS, on Python 3.9 and the newest.
 - Checks are tested against copies of the fixture projects in `tests/fixtures/`: `good/` passes every check, and each test breaks one thing.
+
+## Releases
+
+- Releases are changelog-based: see "Releases" in [CONTRIBUTING.md](CONTRIBUTING.md).
+- Every PR needs a `type:*` label or `skip-changelog`; a user-facing PR (skills, rules, templates, the CLI) needs a changelog entry at release time. Complex PRs with non-obvious release notes can include notes in an `Unreleased` changelog entry (except for PR links).
+- A release PR bumps `version` in `.claude-plugin/plugin.json` together with the new `CHANGELOG.md` entry; the tests fail if they differ.

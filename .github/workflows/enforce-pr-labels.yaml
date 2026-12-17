@@ -1,0 +1,37 @@
+# Blocks merging (through a required status check) a PR that can't be sorted into the release notes.
+name: Enforce PR labels
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  required-labels:
+    name: Required Labels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a type label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if jq -e 'any(.[]; startswith("type:") or . == "skip-changelog")' <<<"${LABELS}" >/dev/null; then
+            exit 0
+          fi
+          cat <<'EOF' >&2
+          PR cannot be merged until at least one `type:<type>` label is attached.
+          These labels decide the version bump and the release notes.
+          Attach every label that applies, or `skip-changelog` if the PR isn't user-facing.
+          See "Releases" in CONTRIBUTING.md.
+          EOF
+          exit 1
