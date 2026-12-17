@@ -19,7 +19,7 @@ Read-only until the user approves the findings; then each approved item is its o
 ## Review (read-only)
 
 1. Read `.pm/self-review-log.md`, if it exists: recheck what earlier runs fixed (did it hold?) and what they deferred.
-2. Measure: `wc -c` of `AGENTS.md`, `STATUS.md`, `DECISIONS.md`, the overlays and each README; `pm check`; requester or date notes in prose, cited short hashes, past "until" or "by" dates.
+2. Measure: `wc -c` of `AGENTS.md`, `STATUS.md`, `DECISIONS.md`, the overlays and each README; `pm check --facts`; requester or date notes in prose, cited short hashes, past "until" or "by" dates.
 3. Spot-check what the checks can't see:
    - worktrees missing on this machine but present on another (create them from the remote branches before calling them stale);
    - `STATUS.md` lines that repeat each other;

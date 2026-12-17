@@ -13,6 +13,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HOOK = REPO / "adapters" / "claude-code" / "hook.py"
 FIXTURES = REPO / "tests" / "fixtures"
+# Tests run inside the pre-commit hook too, where git's repo variables point at this repo.
+for _var in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_PREFIX"):
+    os.environ.pop(_var, None)
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
 
 spec = importlib.util.spec_from_file_location("hook", HOOK)

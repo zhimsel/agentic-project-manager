@@ -17,7 +17,7 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
 
 ## Steps
 
-1. `pm sync`, then `pm check`; save its output.
+1. `pm sync`, then `pm check --facts`; save its output.
 2. **Memory and lessons.** Promote what the session's tool saved to memory for this project into the meta (`AGENTS.md`, an overlay, a README), then delete it.
    Open entries in `.pm/lessons.md`: project-specific ones become overlay edits; generic ones stay for the maintainer (or go upstream in development mode).
 3. **Fix what `pm check` flags:**
@@ -26,6 +26,7 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
    - `TODO.md`: delete done items; move subproject work to its README; give long items one line and a link.
    - Done tasks too long: collapse them into a few "Done (details in git)" lines grouped by theme, keeping what a later task still needs.
    - A `done` subproject not yet closed: close it as the `project` skill says.
+   - A `--facts` issue (worktrees, remote branches, hashes, past dates, pointers, waits on done subprojects): fix the claim, or reword history so it doesn't read as current; a branch that landed gets `merged` in its Branches row.
 
    For a big README, delegate the rewrite to a cheap model with these rules, then have a second delegate diff it for lost facts and open tasks before committing.
 4. **Look for what `pm check` can't see**, and fix or report:
@@ -34,8 +35,8 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
    - done tasks longer than one line, finished checklists or logs kept in Tasks;
    - `## Doc updates` items already applied in the external docs (check read-only): delete them, and list the real pending ones;
    - `idea` subprojects outside the "Ideas" table, or others inside it.
-5. **Report only**, never change: code repos' branches and worktrees (merged, or far behind their base), and stale rules in `AGENTS.md`.
-6. Rerun `pm check` until `check: OK`.
+5. **Report only**, never change: code repos' branches no subproject claims (`unclaimed` notes), and stale rules in `AGENTS.md`.
+6. Rerun `pm check --facts` until `check: OK`.
    Commit one area per commit (`prune: memory`, `<subproject>: snapshot handoff`) and push as `meta.push` allows.
 7. Report in a few lines: sizes before and after (`STATUS.md`, `TODO.md`, the largest READMEs), what moved where, what waits on whom.
 

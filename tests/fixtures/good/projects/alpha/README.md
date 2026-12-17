@@ -12,6 +12,12 @@ Build the thing.
 - [x] Design it.
 - [ ] Build it.
 
+## Branches
+
+| Repo | Branch      | Base | Lands in | State |
+| ---- | ----------- | ---- | -------- | ----- |
+| code | alpha-build | main | main     | open  |
+
 ## Handoff notes
 
 - **State:** design done.
