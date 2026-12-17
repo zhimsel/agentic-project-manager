@@ -112,9 +112,11 @@ def check_setting(config, name, field):
 
 
 class Report:
-    def __init__(self, config):
+    def __init__(self, config, echo=True):
         self.config = config
         self.errors = 0
+        self.echo = echo
+        self.found = {}  # check name: its messages
 
     def level(self, name):
         level = check_setting(self.config, name, "level")
@@ -134,7 +136,9 @@ class Report:
             return
         if level == "error":
             self.errors += 1
-        print(f"{'ISSUE' if level == 'error' else 'NOTE'} [{name}]: {message}")
+        self.found.setdefault(name, []).append(message)
+        if self.echo:
+            print(f"{'ISSUE' if level == 'error' else 'NOTE'} [{name}]: {message}")
 
 
 def section(lines, heading):
@@ -364,8 +368,25 @@ def cmd_check(args):
     if root is None:
         print(f"pm: no {CONFIG} in {Path(args.path).resolve()} or above", file=sys.stderr)
         return 2
-    config = read_config(root)
-    report = Report(config)
+    report = Report(read_config(root))
+    run_checks(root, report, args.facts)
+
+    dirty = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
+    if dirty:
+        print("NOTE: uncommitted changes:\n" + dirty)
+    ahead = git("rev-list", "--count", "@{upstream}..HEAD", cwd=root, check=False)
+    if ahead.returncode == 0 and ahead.stdout.strip() != "0":
+        print(f"NOTE: {ahead.stdout.strip()} commit(s) not pushed")
+
+    if report.errors:
+        print(f"check: {report.errors} issue(s)")
+        return 1
+    print("check: OK")
+    return 0
+
+
+def run_checks(root, report, facts=False):
+    config = report.config
     repos = Repos(root, config)
     readmes, statuses = {}, {}
     status_lines = read_lines(root / "STATUS.md")
@@ -472,21 +493,8 @@ def cmd_check(args):
                 if not (base / target.lstrip("/")).exists():
                     report("links", f"{f.relative_to(root)}: broken link '{link}'")
 
-    if args.facts:
+    if facts:
         check_facts(root, report, repos, readmes, statuses)
-
-    dirty = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
-    if dirty:
-        print("NOTE: uncommitted changes:\n" + dirty)
-    ahead = git("rev-list", "--count", "@{upstream}..HEAD", cwd=root, check=False)
-    if ahead.returncode == 0 and ahead.stdout.strip() != "0":
-        print(f"NOTE: {ahead.stdout.strip()} commit(s) not pushed")
-
-    if report.errors:
-        print(f"check: {report.errors} issue(s)")
-        return 1
-    print("check: OK")
-    return 0
 
 
 def cmd_init(args):
@@ -511,7 +519,11 @@ def cmd_init(args):
     # init never overwrites; converting existing meta files is the adopt skill's job.
     # An existing .gitignore is the exception: it only gains the lines pm needs.
     existing = [rel for rel in files if rel != ".gitignore" and (root / rel).exists()]
-    if existing:
+    if existing and args.keep_existing:
+        # adopt converts these files itself; init only adds what's missing.
+        for rel in existing:
+            del files[rel]
+    elif existing:
         print(f"pm: already exist in {root}: {', '.join(existing)}; init won't overwrite them", file=sys.stderr)
         return 1
 
@@ -547,6 +559,87 @@ def cmd_init(args):
 
     for rel in sorted(written):
         print(rel)
+    return 0
+
+
+LAYOUT = ("pm.conf", "AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", "projects/", "reference/", ".pm/")
+# Decisions cited by number (D27, ADR-3) rather than by name.
+NUMBERED_DECISION = re.compile(r"#+\s+\[?[A-Z]{1,4}-?\d+\b")
+# A subproject's branches as a prose line, before the `## Branches` table.
+BRANCH_PROSE = re.compile(r"\s*(- )?\*\*Branch(es)?:\*\*")
+SURVEY_EXAMPLES = 3
+
+
+def survey_git(root):
+    top = git("rev-parse", "--show-toplevel", cwd=root, check=False)
+    if top.returncode != 0:
+        return ["- Not a git repo."]
+    lines = []
+    head = git("rev-parse", "HEAD", cwd=root, check=False).stdout.strip()
+    branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=root, check=False).stdout.strip()
+    upstream = git("rev-parse", "--abbrev-ref", "@{upstream}", cwd=root, check=False).stdout.strip()
+    lines.append(f"- Branch `{branch}` at `{head or 'no commits'}`, upstream `{upstream or 'none'}`.")
+    if Path(top.stdout.strip()).resolve() != root:
+        lines.append(f"- A subdirectory of the repo at `{top.stdout.strip()}`: meta inside a code repo.")
+    git_dir = Path(git("rev-parse", "--absolute-git-dir", cwd=root).stdout.strip())
+    common = (root / git("rev-parse", "--git-common-dir", cwd=root).stdout.strip()).resolve()
+    if git_dir.resolve() != common:
+        lines.append(f"- A linked worktree of `{common.parent}`: likely meta mode `branch`.")
+    dirty = git("status", "--porcelain", cwd=root, check=False).stdout.splitlines()
+    if dirty:
+        lines.append(f"- {len(dirty)} uncommitted path(s): commit the old state as it is before converting.")
+    return lines
+
+
+def cmd_adopt(args):
+    root = Path(args.path).resolve()
+    if not root.is_dir():
+        print(f"pm: {root} isn't a directory", file=sys.stderr)
+        return 2
+    out = ["## Survey", "", f"Of `{root}`, on {datetime.date.today().isoformat()}.", "", "### Git", ""]
+    out += survey_git(root)
+
+    out += ["", "### Layout", ""]
+    for name in LAYOUT:
+        out.append(f"- `{name}`: {'present' if (root / name.rstrip('/')).exists() else 'missing'}")
+    known = {n.rstrip("/") for n in LAYOUT} | {".git", ".gitignore"}
+    others = sorted(p.name + ("/" if p.is_dir() else "") for p in root.iterdir() if p.name not in known)
+    if others:
+        out.append(f"- Not in pm's layout: {', '.join(f'`{o}`' for o in others)}")
+
+    skills = sorted({*root.glob(".*/skills/*/SKILL.md"), *root.glob("skills/*/SKILL.md")})
+    if skills:
+        out += ["", "### Skills", ""]
+        for s in skills:
+            name = s.parent.name
+            same = " (pm has a skill of this name)" if (PLUGIN_ROOT / "skills" / name).is_dir() else ""
+            out.append(f"- `{s.parent.relative_to(root)}`{same}")
+
+    out += ["", "### Content", ""]
+    projects = [p for p in (root / "projects").glob("*/") if p.is_dir()]
+    out.append(f"- {len(projects)} subproject director{'y' if len(projects) == 1 else 'ies'} in `projects/`.")
+    numbered = [l for l in read_lines(root / "DECISIONS.md") if NUMBERED_DECISION.match(l)]
+    if numbered:
+        out.append(f"- `DECISIONS.md`: {len(numbered)} numbered decision(s), to rename by short name "
+                   f"and cite by name (e.g. `{numbered[0].strip()}`).")
+    prose = [f for f in markdown_files(root) if any(BRANCH_PROSE.match(l) for l in read_lines(f))]
+    if prose:
+        names = ", ".join(f"`{f.relative_to(root)}`" for f in prose[:SURVEY_EXAMPLES])
+        out.append(f"- {len(prose)} file(s) list branches in prose, for `## Branches` tables: {names}"
+                   + (", ..." if len(prose) > SURVEY_EXAMPLES else ""))
+
+    # The checks as they'd run once adopted, at the default levels unless a pm.conf sets them.
+    report = Report(read_config(root), echo=False)
+    run_checks(root, report)
+    out += ["", "### Checks", ""]
+    if not report.found:
+        out.append("- All pass.")
+    for name, messages in sorted(report.found.items()):
+        out.append(f"- `{name}` ({report.level(name)}): {len(messages)}")
+        out += [f"  - {m}" for m in messages[:SURVEY_EXAMPLES]]
+        if len(messages) > SURVEY_EXAMPLES:
+            out.append(f"  - ... {len(messages) - SURVEY_EXAMPLES} more")
+    print("\n".join(out))
     return 0
 
 
@@ -792,7 +885,15 @@ def main(argv=None):
     p.add_argument("--person", help="the owner's handle, used in 'Waiting on' lists")
     p.add_argument("--person-name", help="the owner's display name")
     p.add_argument("--mode", choices=("separate", "branch"), default="separate", help="meta home")
+    p.add_argument("--keep-existing", action="store_true",
+                   help="skip template files that already exist instead of refusing (for adopt)")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("adopt", help="help convert an existing project to pm")
+    p.add_argument("path", nargs="?", default=".", help="the existing project's directory (default: .)")
+    p.add_argument("--survey", action="store_true", required=True,
+                   help="report how the directory differs from a pm project (read-only)")
+    p.set_defaults(func=cmd_adopt)
 
     p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")
     p.add_argument("--record", choices=("yes", "no"), help="record the user's answer for this plugin path (writes)")
