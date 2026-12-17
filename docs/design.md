@@ -1,0 +1,265 @@
+# Design
+
+Status: approved.
+
+Choices that differ because the plugin supports several people working on one project are marked **[multi-user]**.
+
+## Problem
+
+Agent sessions are short-lived and forget; large projects are long-lived and span many repos, branches and machines.
+This plugin keeps a project's state in plain files in git, apart from the code, and gives sessions the routines to read it at start, keep it current while working, and leave a clean snapshot at the end.
+
+It grew out of a few weeks of running one multi-repo infrastructure refactor this way.
+What held up there, and is kept:
+
+- State in files, history in git: snapshots get rewritten, logs don't pile up.
+- Prose rules that keep being broken become checks or hooks.
+- Short sessions, resumed from files, over long sessions that compact repeatedly.
+- Work proceeds milestone by milestone, with a person's go-ahead between them.
+- The skills improve themselves when they prove wrong.
+
+## Concepts
+
+| Term          | Meaning                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project       | One meta repo (or meta branch) holding the files below, plus the code repos it touches.                                                        |
+| Subproject    | One workstream with its own README: goal, scope, decisions, tasks, branches, handoff.                                                          |
+| Dashboard     | `STATUS.md`: one row per subproject, what's next, and what waits on each person.                                                               |
+| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the subproject's README.                                      |
+| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                   |
+| Handoff       | The ~10-line snapshot in a subproject README that the next session starts from.                                                                |
+| Coordinator   | A session's mode that works on the meta itself (cross-project status, priorities, reviews) rather than one subproject. Not a person or a role. |
+| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                             |
+
+## Project layout
+
+What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
+
+```
+pm.conf              project config (committed)
+AGENTS.md            project rules, loaded natively by the agent tool
+STATUS.md            dashboard
+DECISIONS.md         cross-cutting decisions, append-only
+TODO.md              small items with no subproject home
+projects/
+  <name>/README.md   one per subproject, from the template
+  <name>/*.md        topic files
+reference/           optional shared reference (inventories, query recipes)
+.pm/
+  overlays/<skill>.md   project additions to a plugin skill
+  lessons.md            lessons inbox
+  templates/            optional overrides of the plugin's templates
+.gitignore           raw/, .gitlock, pm.local.conf
+```
+
+The project's own rules (its context, goals, conventions for its repos) stay in `AGENTS.md`, which every agent tool already loads.
+No `CLAUDE.md` by default, since current Claude Code loads `AGENTS.md`; `/pm:init` adds a one-line `@AGENTS.md` stub only for a Claude Code that doesn't (an old version, or the setting turned off), and tells the user how to update Claude Code or turn the setting on, which makes the stub unnecessary.
+The plugin's core rules aren't copied in: the adapter injects them at session start, so a plugin update reaches every project.
+
+### Meta home
+
+Two modes, set in `pm.conf`:
+
+- `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
+  Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
+  Until then the `project` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
+- `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
+  Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
+
+## Configuration
+
+Committed `pm.conf` holds what's true for everyone; gitignored `pm.local.conf` holds what differs per machine or person, chiefly where repos are cloned. **[multi-user]**: local paths can't be committed once two people share a project.
+The plugin system's `userConfig` could hold these too, but only hooks and skill text can read it, not the CLI run from a shell, and it ties the core to one tool.
+
+Both files use git-config format, read with `git config -f`: every user already has `git`, so there's no parser to ship (compatible CLI tools, below).
+The `.conf` extension is common enough for editors and readers; not `.ini`, since git-config's subsections and quoting aren't INI.
+
+`pm.conf` sits at the meta root, not in `.pm/`: it's the marker that makes a directory a pm project, found by walking up from the working directory (the session-start hook, the CLI), and a visible file at the root is the simplest thing to find and to notice.
+
+```ini
+[project]
+	name = home-infra
+[person "alex"]                ; [multi-user] replaces a hardcoded name; the subsection is the handle used in "Waiting on" lists
+	name = Alex
+	role = owner               ; owner | collaborator; owners give go-aheads by default
+[meta]
+	mode = separate            ; separate | branch
+	push = always              ; always | ask: may sessions push meta without asking
+[repo "infra"]
+	remote = git@github.com:example/infra.git
+	defaultBranch = main
+	push = ask                 ; ask | always | never: pushes to the default branch
+	worktrees = {root}/{name}.{branch}
+[check "handoffLines"]         ; level: error | note | off, for gradual adoption
+	level = error
+	max = 15
+[check "statusNotes"]
+	level = error
+	max = 250
+[check "bareHashes"]
+	level = note
+[features]
+	coordinator = true
+	externalDocs = false       ; external docs the coordinator keeps current (see below)
+```
+
+```ini
+; pm.local.conf (gitignored)
+[local]
+	root = ~/dev               ; where repos and worktrees live on this machine
+	me = alex                  ; which person this machine's sessions act for
+```
+
+## Branch manifest
+
+Each subproject README gets a `## Branches` table; row order is landing order:
+
+```
+| Repo     | Branch        | Base         | Lands in     | State |
+| -------- | ------------- | ------------ | ------------ | ----- |
+| dotfiles | claude-module | nix-refactor | nix-refactor | open  |
+| infra    | claude-module | main         | main         | open  |
+```
+
+Worktree paths come from `repos[].worktrees` and `root`, so nothing machine-specific is committed.
+It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
+`pm check --facts` reads all tables and flags: missing worktrees (on this machine), branches gone from the remote while still `open`, unpushed commits, branches far behind their base, open branches of a `done` subproject, and branches in the repos that no subproject claims.
+
+## Decisions without numbers
+
+**[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
+A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
+A check enforces unique names, an index matching the entries, and `Superseded by` markers that resolve.
+
+## Plugin repo layout
+
+```
+.claude-plugin/
+  plugin.json
+  marketplace.json         this repo is its own marketplace
+skills/<name>/SKILL.md     tool-neutral (Agent Skills format)
+rules/core.md              always-apply rules, injected at session start
+templates/                 project skeleton and subproject README
+scripts/pm                 the CLI: init, check, context, sync, ...
+adapters/claude-code/
+  glossary.md              generic terms mapped to this tool's names
+  hooks.json
+docs/
+tests/
+```
+
+The core is everything outside `adapters/` and `.claude-plugin/`.
+Skills, rules and templates use generic wording ("ask the user", "delegate to a cheap model", "compact or clear the session"); the adapter's glossary, injected with the rules, maps those to the tool's names (`AskUserQuestion`, a Sonnet subagent, `/compact`).
+A second tool gets its own adapter directory and manifest when a user needs it.
+
+## The CLI: `pm`
+
+It lives in `scripts/`, not the plugin's `bin/`: `bin/` would put it on the PATH, but claude.ai and Cowork refuse to install plugins that contain `bin/`.
+Skills call it as `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (substituted in skill text), hooks through the same variable; a user who wants a bare `pm` links it onto their PATH.
+
+Priorities, decided: compatibility first, maintainability second, capability third.
+So: avoid tools that most users won't already have, and config in a standard format (git-config) format (rather than something like TOML).
+
+Language, decided: Python 3.9+, standard library only, reading config through `git config`.
+It's present wherever `git` came from Apple's command-line tools and on mainstream Linux, and the `--facts` checks (joins across READMEs, repos and decisions) are far easier to maintain and test than in bash and awk.
+Windows isn't supported; bash with POSIX tools would have been the choice if it were.
+
+Commands, all read-only unless noted:
+
+| Command                          | Does                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors. |
+| `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.       |
+| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                  |
+| `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
+| `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project.                                                         |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
+
+## Skills
+
+Invoked as `/pm:<name>`. Ported from the existing system, generalized:
+
+| Skill         | From        | Job                                                                                           |
+| ------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `project`     | subproject  | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject.         |
+| `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
+| `handoff`     | handoff     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
+| `prune`       | prune       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
+| `review`      | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
+| `refresh`     | refresh     | Catch a running session up on rules and meta that changed since it started.                   |
+| `init`        | new         | Create a project: interview, skeleton, config, first commit.                                  |
+| `adopt`       | new         | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |
+
+Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
+Per-skill changelogs go: they cost tokens on every load, and git log holds the history.
+
+### Self-improvement
+
+When a skill proves wrong in a session:
+
+- **Generic lesson, plugin loaded from a writable checkout** (development mode): edit the skill there, commit separately.
+- **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
+- **Project-specific lesson**: edit the overlay.
+
+## External docs
+
+Some projects keep docs outside the meta (a notes vault, a wiki) as people's reading surface.
+`/pm:init` and `/pm:adopt` ask whether there are any; if so they set `features.externalDocs` and record where they live and how they're edited in the coordinator's overlay.
+Subproject sessions list proposed doc changes under `## Doc updates` in their README; the coordinator applies them, or asks to, at milestones and checkpoints.
+The plugin carries only that routine: the mechanism (paths, tools, style) is the project's, in its overlays, templates and rules.
+
+## Hooks (Claude Code adapter)
+
+| Event                                                         | Does                                                                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere.                              |
+| `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                            |
+| `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                            |
+| `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout, deny git writes there.                                                                                     |
+| `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it. |
+
+More rules move from prose into hooks or checks as they prove necessary, not up front.
+
+## Core rules (injected)
+
+Kept to about 3 KB, since every session pays for them:
+
+- Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
+- Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
+- Inside the meta, "project" and "subproject" mean the same thing (one workstream with its own README) unless the whole project is meant.
+- Files hold current state, git holds history: snapshot handoffs, one-line dashboard rows, one-line done tasks.
+- Cite names, branches, files and tags, not (only) bare IDs or short hashes.
+- No requester or date notes in prose; git has who and when.
+- Where a rule goes: always-apply in `AGENTS.md`, one domain's procedure in a skill or overlay, shared reference in `reference/`.
+- Git lock: `.gitlock` pauses local git operations from other sessions in a checkout. Used when doing git rebases, fast forwards, etc, to avoid two sessions clobbering each other.
+- Never rewrite history in a code repo unless asked; correct with `fixup!`/`amend!` commits.
+- Pull before a checkpoint, so two people's checkpoints of one subproject don't conflict. **[multi-user]**
+
+Attribution isn't a core rule: each committer's own git config and tool settings decide it. **[multi-user]**
+
+## Multi-user summary
+
+Everything marked **[multi-user]** above, in one list:
+
+1. People and roles in `pm.conf`; "Waiting on" lists keyed by handle.
+2. Machine paths in `pm.local.conf`, never committed.
+3. Decision IDs are names, not numbers.
+4. The go-ahead names who approves: whoever asked, or an owner.
+5. Attribution from each committer's config, never set by the plugin.
+6. Pull before every checkpoint; `pm sync` at session start warns when the meta is behind.
+
+Unchanged: `.gitlock` is local and uncommitted; the coordinator is a session mode, not a person.
+
+## Out of scope for v1
+
+- Adapters other than Claude Code.
+- Domain skill patterns (collector and distillation, preview-confirm-apply-rollback): candidates for later, opt-in skills.
+
+## Build order
+
+1. Plugin skeleton: manifest, marketplace, `pm check` ported from the existing script with config, templates, `/pm:init`; tests over fixture projects.
+2. The core skills, generalized, with overlays, the lessons inbox and external docs.
+3. Hooks: session start, pre-compact, git lock.
+4. Branch manifest and `--facts`.
+5. `/pm:adopt`, piloted on a real project.
+6. Docs, release process, public.
