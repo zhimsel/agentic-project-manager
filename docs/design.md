@@ -60,11 +60,11 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 
 Two modes, set in `pm.config`:
 
-- `separate` (default): the meta is its own repo; sessions start in it and reach code repos through the tool's extra-directories setting.
+- `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
   Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
   Until then the subproject skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
 - `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
-  Worth it only when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
+  Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
 
 ## Configuration
 
@@ -78,7 +78,7 @@ Both files use git-config format, read with `git config -f`: every user already 
 	name = home-infra
 [person "alex"]                ; [multi-user] replaces a hardcoded name; the subsection is the handle used in "Waiting on" lists
 	name = Alex
-	role = owner               ; owner | member; owners give go-aheads by default
+	role = owner               ; owner | collaborator; owners give go-aheads by default
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
@@ -97,7 +97,7 @@ Both files use git-config format, read with `git config -f`: every user already 
 	level = note
 [features]
 	coordinator = true
-	docs = false               ; an external reading surface the coordinator maintains
+	external_docs = false               ; an external reading surface the coordinator maintains
 ```
 
 ```ini
@@ -155,7 +155,7 @@ It lives in `scripts/`, not the plugin's `bin/`: `bin/` would put it on the PATH
 Skills call it as `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (substituted in skill text), hooks through the same variable; a user who wants a bare `pm` links it onto their PATH.
 
 Priorities, decided: compatibility first, maintainability second, capability third.
-So: no tool beyond what every user already has, and config in git-config format rather than TOML.
+So: avoid tools that most users won't already have, and config in a standard format (git-config) format (rather than something like TOML).
 
 Language, decided: Python 3.9+, standard library only, reading config through `git config`.
 It's present wherever `git` came from Apple's command-line tools and on mainstream Linux, and the `--facts` checks (joins across READMEs, repos and decisions) are far easier to maintain and test than in bash and awk.
@@ -215,12 +215,12 @@ More rules move from prose into hooks or checks as they prove necessary, not up 
 Kept to about 3 KB, since every session pays for them:
 
 - Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
-- Sessions: start with `/pm:subproject <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries.
+- Sessions: start with `/pm:subproject <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
 - Files hold current state, git holds history: snapshot handoffs, one-line dashboard rows, one-line done tasks.
-- Cite names, branches, files and tags, not bare IDs or short hashes.
+- Cite names, branches, files and tags, not (only) bare IDs or short hashes.
 - No requester or date notes in prose; git has who and when.
 - Where a rule goes: always-apply in `AGENTS.md`, one domain's procedure in a skill or overlay, shared reference in `reference/`.
-- Git lock: `.gitlock` pauses git in a checkout.
+- Git lock: `.gitlock` pauses local git operations from other sessions in a checkout. Used when doing git rebases, fast forwards, etc, to avoid two sessions clobbering each other.
 - Never rewrite history in a code repo unless asked; correct with `fixup!`/`amend!` commits.
 - Pull before a checkpoint, so two people's checkpoints of one subproject don't conflict. **[multi-user]**
 
