@@ -1,9 +1,6 @@
 name: Pull Request CI
 
 on:
-  push:
-    branches:
-      - 'main' # this maintains caches for use in PR branches
   pull_request:
     types:
       - opened
