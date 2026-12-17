@@ -16,5 +16,5 @@ Design: [docs/design.md](docs/design.md).
 
 ## Testing
 
-- Run the tests with `python3 -m unittest discover -s tests`; CI runs them on Linux and macOS, on Python 3.9 and the newest.
+- Run the tests with `just test`; CI runs them on Linux and macOS, on Python 3.9 and the newest.
 - Checks are tested against copies of the fixture projects in `tests/fixtures/`: `good/` passes every check, and each test breaks one thing.
