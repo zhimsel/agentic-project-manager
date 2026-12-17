@@ -100,7 +100,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	level = note
 [features]
 	coordinator = true
-	external_docs = false               ; an external reading surface the coordinator maintains
+	externalDocs = false       ; external docs the coordinator keeps current (see below)
 ```
 
 ```ini
@@ -201,6 +201,13 @@ When a skill proves wrong in a session:
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
 
+## External docs
+
+Some projects keep docs outside the meta (a notes vault, a wiki) as people's reading surface.
+`/pm:init` and `/pm:adopt` ask whether there are any; if so they set `features.externalDocs` and record where they live and how they're edited in the coordinator's overlay.
+Subproject sessions list proposed doc changes under `## Doc updates` in their README; the coordinator applies them, or asks to, at milestones and checkpoints.
+The plugin carries only that routine: the mechanism (paths, tools, style) is the project's, in its overlays, templates and rules.
+
 ## Hooks (Claude Code adapter)
 
 | Event | Does |
@@ -245,14 +252,13 @@ Unchanged: `.gitlock` is local and uncommitted; the coordinator is a session mod
 
 ## Out of scope for v1
 
-- The docs feature (an external notes vault kept current by the coordinator): designed as an optional feature, built later.
 - Adapters other than Claude Code.
 - Domain skill patterns (collector and distillation, preview-confirm-apply-rollback): candidates for later, opt-in skills.
 
 ## Build order
 
 1. Plugin skeleton: manifest, marketplace, `pm check` ported from the existing script with config, templates, `/pm:init`; tests over fixture projects.
-2. The core skills, generalized, with overlays and the lessons inbox.
+2. The core skills, generalized, with overlays, the lessons inbox and external docs.
 3. Hooks: session start, pre-compact, git lock.
 4. Branch manifest and `--facts`.
 5. `/pm:adopt`, piloted on a real project.
