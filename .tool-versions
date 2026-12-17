@@ -1,4 +1,5 @@
 # Development tools, for mise or asdf. Python isn't pinned: any python3 >= 3.9
 # works, and CI tests the oldest supported version and the newest.
 just 1.59.0
+nodejs 24.24.0
 pre-commit 4.7.0
