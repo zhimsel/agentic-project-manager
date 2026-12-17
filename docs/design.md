@@ -20,23 +20,23 @@ What held up there, and is kept:
 
 ## Concepts
 
-| Term | Meaning |
-| --- | --- |
-| Project | One meta repo (or meta branch) holding the files below, plus the code repos it touches. |
-| Subproject | One workstream with its own README: goal, scope, decisions, tasks, branches, handoff. |
-| Dashboard | `STATUS.md`: one row per subproject, what's next, and what waits on each person. |
-| Decision | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the subproject's README. |
-| Checkpoint | Bringing the files up to date and committing them, so the session can end or compact safely. |
-| Handoff | The ~10-line snapshot in a subproject README that the next session starts from. |
-| Coordinator | A session's mode that works on the meta itself (cross-project status, priorities, reviews) rather than one subproject. Not a person or a role. |
-| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin. |
+| Term          | Meaning                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project       | One meta repo (or meta branch) holding the files below, plus the code repos it touches.                                                        |
+| Subproject    | One workstream with its own README: goal, scope, decisions, tasks, branches, handoff.                                                          |
+| Dashboard     | `STATUS.md`: one row per subproject, what's next, and what waits on each person.                                                               |
+| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the subproject's README.                                      |
+| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                   |
+| Handoff       | The ~10-line snapshot in a subproject README that the next session starts from.                                                                |
+| Coordinator   | A session's mode that works on the meta itself (cross-project status, priorities, reviews) rather than one subproject. Not a person or a role. |
+| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                             |
 
 ## Project layout
 
 What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 
 ```
-pm.conf            project config (committed)
+pm.conf              project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 STATUS.md            dashboard
 DECISIONS.md         cross-cutting decisions, append-only
@@ -115,10 +115,10 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 Each subproject README gets a `## Branches` table; row order is landing order:
 
 ```
-| Repo | Branch | Base | Lands in | State |
-| --- | --- | --- | --- | --- |
-| dotfiles | claude-module | nix-refactor | nix-refactor | open |
-| infra | claude-module | main | main | open |
+| Repo     | Branch        | Base         | Lands in     | State |
+| -------- | ------------- | ------------ | ------------ | ----- |
+| dotfiles | claude-module | nix-refactor | nix-refactor | open  |
+| infra    | claude-module | main         | main         | open  |
 ```
 
 Worktree paths come from `repos[].worktrees` and `root`, so nothing machine-specific is committed.
@@ -166,29 +166,29 @@ Windows isn't supported; bash with POSIX tools would have been the choice if it 
 
 Commands, all read-only unless noted:
 
-| Command | Does |
-| --- | --- |
-| `pm check [--facts]` | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors. |
-| `pm context` | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for. |
-| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator. |
-| `pm sync` | Fetch the meta repo and report if it's behind; fast-forward when clean (writes). |
-| `pm init` / `pm adopt --survey` | Skeleton creation (writes); read-only survey of an existing project. |
-| `pm dirty` | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
+| Command                          | Does                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors. |
+| `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.       |
+| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                  |
+| `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
+| `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project.                                                         |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
 
 ## Skills
 
 Invoked as `/pm:<name>`. Ported from the existing system, generalized:
 
-| Skill | From | Job |
-| --- | --- | --- |
-| `project` | subproject | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject. |
-| `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled. |
-| `handoff` | handoff | Before a compact or clear: checkpoint, nothing left only in context, then say which fits. |
-| `prune` | prune | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
-| `review` | pm-review | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead. |
-| `refresh` | refresh | Catch a running session up on rules and meta that changed since it started. |
-| `init` | new | Create a project: interview, skeleton, config, first commit. |
-| `adopt` | new | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean. |
+| Skill         | From        | Job                                                                                           |
+| ------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `project`     | subproject  | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject.         |
+| `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
+| `handoff`     | handoff     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
+| `prune`       | prune       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
+| `review`      | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
+| `refresh`     | refresh     | Catch a running session up on rules and meta that changed since it started.                   |
+| `init`        | new         | Create a project: interview, skeleton, config, first commit.                                  |
+| `adopt`       | new         | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |
 
 Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
 Per-skill changelogs go: they cost tokens on every load, and git log holds the history.
@@ -210,13 +210,13 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 
 ## Hooks (Claude Code adapter)
 
-| Event | Does |
-| --- | --- |
-| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere. |
-| `PreCompact` (`manual`) | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through. |
-| `PreCompact` (`auto`) | Never block (a full context could wedge); steer the summary to keep the handoff state. |
-| `PreToolUse` (`Bash`) | While `.gitlock` exists in a checkout, deny git writes there. |
-| `PreToolUse` (`EnterWorktree`) | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it. |
+| Event                                                         | Does                                                                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere.                              |
+| `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                            |
+| `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                            |
+| `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout, deny git writes there.                                                                                     |
+| `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it. |
 
 More rules move from prose into hooks or checks as they prove necessary, not up front.
 
