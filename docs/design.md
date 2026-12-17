@@ -49,6 +49,7 @@ reference/           optional shared reference (inventories, query recipes)
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
   self-review-log.md    the self-review skill's run log
+  adopt-plan.md         the adopt skill's plan, while a conversion is in progress
   templates/            optional overrides of the plugin's templates
 .gitignore           raw/, .gitlock, pm.local.conf
 ```
@@ -205,6 +206,13 @@ Invoked as `/pm:<name>`. Ported from the existing system, generalized:
 
 Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
 Per-skill changelogs go: they cost tokens on every load, and git log holds the history.
+
+### Adopting an existing project
+
+`/pm:adopt` is read-only until the user approves: `pm adopt --survey` reads the project, and the only file written before the go-ahead is the plan, `.pm/adopt-plan.md`, left uncommitted.
+The plan holds the survey, the interview's answers, the mapping (each existing file to its new place, or dropped, and why) and the steps, one commit each; a later session resumes from it instead of surveying again, re-surveying only what changed since.
+Every commit, the old state's included, waits on the user's OK; the last step deletes the plan.
+Checks that still fail are set to `level = note`, each with a task to tighten it, so adoption needn't be a big-bang rewrite.
 
 ### Self-improvement
 

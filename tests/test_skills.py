@@ -16,8 +16,8 @@ ALLOWED = "${CLAUDE_PLUGIN_ROOT}"
 TOOL_NAMES = re.compile(
     r"Claude|CLAUDE|AskUserQuestion|EnterWorktree|Sonnet|Haiku|Opus|subagent|(?<![\w:])/(compact|clear)\b"
 )
-# Skills a project runs inside an existing meta, so they read its overlay.
-NO_OVERLAY = {"init"}
+# Skills a project runs inside an existing meta, so they read its overlay; these run before one exists.
+NO_OVERLAY = {"init", "adopt"}
 
 
 def frontmatter(path):
