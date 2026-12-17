@@ -27,4 +27,4 @@ repos:
         entry: just test
         language: system
         pass_filenames: false
-        files: ^(scripts|templates|tests)/
+        files: ^(scripts|templates|tests|\.github/scripts)/

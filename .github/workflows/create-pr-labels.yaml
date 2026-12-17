@@ -1,0 +1,28 @@
+# Creates or updates the PR labels the release process uses (.github/labels.yaml).
+# Labels that aren't listed there are left alone.
+name: Create PR labels
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/labels.yaml
+  workflow_dispatch:
+
+permissions:
+  issues: write # labels are managed through the issues API
+
+jobs:
+  create-pr-labels:
+    name: Labels / Sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # https://github.com/EndBug/label-sync
+      - uses: EndBug/label-sync@52074158190acb45f3077f9099fea818aa43f97a # v2.3.3
+        with:
+          config-file: .github/labels.yaml
+          delete-other-labels: true
+          dry-run: false
+          token: ${{ github.token }}

@@ -1,16 +1,18 @@
-# .tool-versions (mise/asdf) isn't a Dependabot ecosystem; bump it by hand.
 version: 2
 updates:
+
   - package-ecosystem: github-actions
     directory: /
+    labels: [skip-changelog, maintenance] # CI tooling isn't user-facing
     schedule:
       interval: monthly
-    # One PR per ecosystem a month, not one per action.
     groups:
       github-actions:
         patterns: ["*"]
+
   - package-ecosystem: pre-commit
     directory: /
+    labels: [skip-changelog, maintenance] # Dev tooling isn't user-facing either
     schedule:
       interval: monthly
     groups:

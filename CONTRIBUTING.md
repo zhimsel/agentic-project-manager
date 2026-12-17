@@ -1,0 +1,65 @@
+# Contributing
+
+Rules for working on this repo are in [AGENTS.md](AGENTS.md); the design is in [docs/design.md](docs/design.md).
+Run `just setup` once, then `just test` and `just lint`.
+
+## Releases
+
+Releases are driven by [`CHANGELOG.md`](CHANGELOG.md): a PR that adds a new version entry and carries the `type:release` label publishes that version when it merges.
+
+### PR labels
+
+Every PR needs at least one `type:*` label or `skip-changelog` (the `Labels / Type` check enforces it).
+The labels are defined in [`.github/labels.yaml`](.github/labels.yaml) and synced by the "Create PR labels" workflow.
+
+| Label             | Meaning                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `type:addition`   | New feature or functionality: minor bump.                                                |
+| `type:change`     | Change to existing functionality: minor bump.                                            |
+| `type:removal`    | Removed functionality: minor bump, or major if it breaks users.                          |
+| `type:fix`        | Bug fix: patch bump.                                                                     |
+| `breaking-change` | Not backwards compatible, whatever the `type:*`: major bump.                             |
+| `type:release`    | The PR adds a changelog entry; merging it releases that version.                         |
+| `skip-changelog`  | Not user-facing: no release notes, no version of its own.                                |
+| `maintenance`     | Dependencies, CI, formatting: informational, doesn't affect the notes.                   |
+
+While the version is `0.x`, a breaking change bumps the minor version.
+
+### Drafting a release
+
+1. Read every PR merged since the last release (the "Unreleased changes" link in `CHANGELOG.md` shows the commits) and pick the new version from their labels.
+2. Add an entry for it at the top of `CHANGELOG.md`, below the `Unreleased` link, in the format below.
+3. Set `version` in `.claude-plugin/plugin.json` to the same version.
+   Plugin updates reach users only when that field changes.
+   `.claude-plugin/marketplace.json` must not repeat it.
+4. Open the PR titled `Release X.Y.Z`, with the `type:release` label.
+
+The `Release / Validate` check and the unit tests then verify the entry, its link definitions, that the version is new and higher than the last, and that `plugin.json` agrees.
+
+### Formatting the release notes
+
+The changelog follows [Common Changelog](https://common-changelog.org), with these differences:
+
+- No dates in headers.
+- Authors aren't required.
+- A notice may be several lines; fold a long one in a `<details>` block inside an admonition (`> [!WARNING]`).
+
+Also:
+
+- The header is a link reference: `## [X.Y.Z]`, with `[X.Y.Z]: https://github.com/zhimsel/agentic-project-manager/releases/tag/vX.Y.Z` at the bottom of the entry.
+- Put link definitions at the bottom of each entry, not inline.
+  The GitHub release body is only that entry, so every entry repeats the definitions it uses (hence the disabled MD053).
+- A PR needn't be one bullet: combine PRs for one change, split a PR with several.
+  Link a single change to its commit as `pull/N/commits/SHA`, not `commit/SHA`.
+- Write each bullet in the imperative, so it reads without context.
+
+### What the release does
+
+On merge, the "Release: tag and publish" workflow:
+
+1. Pushes `vX.Y.Z` (never moved once pushed), and moves `vX.Y`, `vX` and `latest` to the same commit.
+2. Publishes a GitHub release from the entry.
+
+If the job fails after pushing the tags, create the release by hand rather than re-running: `gh release create vX.Y.Z --verify-tag --title X.Y.Z --notes-file <(python3 .github/scripts/changelog.py notes X.Y.Z) --latest`.
+
+Backports are done by hand: cherry-pick onto the old line and push only a new `vX.Y.Z`; never move `latest` or the tracking tags backwards.
