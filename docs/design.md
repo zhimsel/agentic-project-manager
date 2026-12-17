@@ -150,6 +150,7 @@ scripts/pm                 the CLI: init, check, context, sync, ...
 adapters/claude-code/
   glossary.md              generic terms mapped to this tool's names
   hooks.json
+  hook.py                  the hooks, calling scripts/pm
 docs/
 tests/
 ```
@@ -180,6 +181,7 @@ Commands, all read-only unless noted:
 | `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project.                                                         |
 | `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                              |
+| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's.                                |
 | `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
 
 ## Skills
@@ -220,13 +222,13 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 
 ## Hooks (Claude Code adapter)
 
-| Event                                                         | Does                                                                                                                                              |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere.                              |
-| `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                            |
-| `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                            |
-| `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout, deny git writes there.                                                                                     |
-| `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it. |
+| Event                                                         | Does                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters), and export `PM_SESSION` (the session id) to the session's shell commands, so `pm lock` names this session as the holder. Silent elsewhere. |
+| `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                                                                                                                        |
+| `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                                                                                                                        |
+| `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
+| `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it.                                                                                             |
 
 More rules move from prose into hooks or checks as they prove necessary, not up front.
 

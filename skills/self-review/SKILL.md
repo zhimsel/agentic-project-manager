@@ -30,7 +30,7 @@ Read-only until the user approves the findings; then each approved item is its o
 
 ## Apply (after the go-ahead)
 
-- Work in the suggested order; take the git lock first (core rules, "Git"), commit per item, push once at the end as `meta.push` allows.
+- Work in the suggested order; take the git lock on the meta first (`pm lock`, core rules, "Git"), commit per item, push once at the end as `meta.push` allows.
 - Big README rewrites: delegate to a cheap model, one or two files per delegate, with the `prune` skill's rules, naming which files each may edit.
   Then verify mechanically (every `- [ ]` line kept verbatim, no stale facts added), and check every claim that something "moved" to another file: a delegate can't edit outside its scope.
 - Prefer a check over a prose rule: a rule a check enforces stays true.

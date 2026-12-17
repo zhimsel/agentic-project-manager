@@ -6,8 +6,10 @@ Python 3.9+ standard library and git only (AGENTS.md, "Principles").
 
 import argparse
 import datetime
+import getpass
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +17,9 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = "pm.conf"
 LOCAL_CONFIG = "pm.local.conf"
+# Agent tools cap what a session-start hook may inject; stay under it.
+CONTEXT_MAX = 10_000
+FETCH_TIMEOUT = 5
 
 STATUSES = ("idea", "not started", "planning", "in progress", "blocked", "done")
 REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
@@ -339,35 +344,201 @@ def user_config():
     return Path(base) / "agentic-project-manager" / "config"
 
 
-def cmd_dev(args):
+def dev_mode():
+    """One line: `development|release|unsure: <plugin root> ...`."""
     # Agent tools load a plugin under development in place (from its checkout)
     # and copy release installs into a plugin cache, so where this script runs
     # from tells the two apart, per machine, with nothing to configure.
     root = PLUGIN_ROOT
-    key = f"plugin.{root}.dev"
+    if "cache" in root.parts and "plugins" in root.parts[: root.parts.index("cache")]:
+        return f"release: {root} (an installed copy)"
+    top = git("rev-parse", "--show-toplevel", cwd=root, check=False)
+    if top.returncode != 0:
+        return f"release: {root} (not a git checkout)"
+    if Path(top.stdout.strip()).resolve() == root and os.access(root, os.W_OK):
+        return f"development: {root}"
+    recorded = git("config", "-f", str(user_config()), "--type", "bool", dev_key(), cwd=root, check=False)
+    if recorded.returncode == 0:
+        mode = "development" if recorded.stdout.strip() == "true" else "release"
+        return f"{mode}: {root} (recorded in {user_config()})"
+    return (f"unsure: {root} is inside a git checkout ({top.stdout.strip()}) but not a writable checkout root; "
+            "ask the user, then record the answer with `pm dev --record yes|no`")
+
+
+def dev_key():
+    return f"plugin.{PLUGIN_ROOT}.dev"
+
+
+def cmd_dev(args):
     if args.record:
         conf = user_config()
         conf.parent.mkdir(parents=True, exist_ok=True)
-        git("config", "-f", str(conf), key, "true" if args.record == "yes" else "false", cwd=root)
+        git("config", "-f", str(conf), dev_key(), "true" if args.record == "yes" else "false", cwd=PLUGIN_ROOT)
         print(f"recorded in {conf}")
         return 0
-    if "cache" in root.parts and "plugins" in root.parts[: root.parts.index("cache")]:
-        print(f"release: {root} (an installed copy)")
+    print(dev_mode())
+    return 0
+
+
+def project_root(path):
+    root = find_root(path)
+    if root is None:
+        print(f"pm: no {CONFIG} in {Path(path).resolve()} or above", file=sys.stderr)
+    return root
+
+
+def upstream_counts(root):
+    """(ahead, behind) of HEAD against its upstream, or None without one."""
+    out = git("rev-list", "--left-right", "--count", "HEAD...@{upstream}", cwd=root, check=False)
+    if out.returncode != 0:
+        return None
+    ahead, behind = out.stdout.split()
+    return int(ahead), int(behind)
+
+
+def fetch(root):
+    """Fetch the meta's remote quietly; False if it failed or took too long."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}  # never wait on a credential prompt
+    try:
+        return subprocess.run(["git", "fetch", "-q"], cwd=root, env=env, capture_output=True,
+                              timeout=FETCH_TIMEOUT).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def cmd_sync(args):
+    root = project_root(args.path)
+    if root is None:
+        return 2
+    if not fetch(root):
+        print("sync: fetch failed or timed out; the meta may be out of date")
+        return 1
+    counts = upstream_counts(root)
+    if counts is None:
+        print("sync: the meta's branch has no upstream")
         return 0
-    top = git("rev-parse", "--show-toplevel", cwd=root, check=False)
-    if top.returncode != 0:
-        print(f"release: {root} (not a git checkout)")
+    ahead, behind = counts
+    if behind == 0:
+        print(f"sync: up to date ({ahead} commit(s) not pushed)" if ahead else "sync: up to date")
         return 0
-    if Path(top.stdout.strip()).resolve() == root and os.access(root, os.W_OK):
-        print(f"development: {root}")
+    if ahead:
+        print(f"sync: {ahead} ahead and {behind} behind the upstream; needs a rebase or merge, ask the user")
+        return 1
+    merged = git("merge", "-q", "--ff-only", "@{upstream}", cwd=root, check=False)
+    if merged.returncode != 0:
+        print(f"sync: {behind} behind, but can't fast-forward: {merged.stderr.strip()}")
+        return 1
+    print(f"sync: fast-forwarded {behind} commit(s)")
+    return 0
+
+
+def dirty_lines(root):
+    """Unrecorded work in the meta: uncommitted changes and unpushed commits."""
+    lines = []
+    status = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
+    if status:
+        lines.append("uncommitted changes in the meta:\n" + status)
+    counts = upstream_counts(root)
+    if counts is None:
+        has_remote = bool(git("remote", cwd=root, check=False).stdout.strip())
+        if has_remote and git("rev-parse", "-q", "--verify", "HEAD", cwd=root, check=False).returncode == 0:
+            lines.append("the meta's branch has no upstream: nothing is pushed")
+    elif counts[0]:
+        lines.append(f"{counts[0]} meta commit(s) not pushed")
+    return lines
+
+
+def cmd_dirty(args):
+    root = project_root(args.path)
+    if root is None:
+        return 2
+    lines = dirty_lines(root)
+    for line in lines:
+        print(line)
+    return 1 if lines else 0
+
+
+LOCK = ".gitlock"
+
+
+def lock_owner():
+    # PM_SESSION is set per session by the agent tool's adapter, so two sessions
+    # of one person on one machine still hold distinct locks.
+    return os.environ.get("PM_SESSION") or f"{getpass.getuser()}@{socket.gethostname()}"
+
+
+def checkout_root(path):
+    top = git("rev-parse", "--show-toplevel", cwd=path, check=False)
+    return Path(top.stdout.strip()) if top.returncode == 0 else None
+
+
+def cmd_lock(args):
+    root = checkout_root(args.path)
+    if root is None:
+        print(f"pm: {args.path} isn't in a git checkout", file=sys.stderr)
+        return 2
+    lock, me = root / LOCK, lock_owner()
+    holder = lock.read_text(encoding="utf-8").strip() if lock.exists() else None
+    if args.command == "lock":
+        if holder and holder != me:
+            print(f"pm: {lock} is held by {holder}; wait for it to go", file=sys.stderr)
+            return 1
+        lock.write_text(me + "\n", encoding="utf-8")
+        print(f"locked {root}")
         return 0
-    recorded = git("config", "-f", str(user_config()), "--type", "bool", key, cwd=root, check=False)
-    if recorded.returncode == 0:
-        mode = "development" if recorded.stdout.strip() == "true" else "release"
-        print(f"{mode}: {root} (recorded in {user_config()})")
+    if holder is None:
+        print(f"{root} isn't locked")
         return 0
-    print(f"unsure: {root} is inside a git checkout ({top.stdout.strip()}) but not a writable checkout root; "
-          "ask the user, then record the answer with `pm dev --record yes|no`")
+    if holder != me:
+        print(f"pm: {lock} is held by {holder}, not {me}; never remove another's lock", file=sys.stderr)
+        return 1
+    lock.unlink()
+    print(f"unlocked {root}")
+    return 0
+
+
+def cmd_context(args):
+    root = project_root(args.path)
+    if root is None:
+        return 2
+    config = read_config(root)
+    parts = [(PLUGIN_ROOT / "rules" / "core.md").read_text(encoding="utf-8").rstrip()]
+    if args.adapter:
+        glossary = PLUGIN_ROOT / "adapters" / args.adapter / "glossary.md"
+        if not glossary.is_file():
+            print(f"pm: no adapter '{args.adapter}'", file=sys.stderr)
+            return 2
+        parts.append(glossary.read_text(encoding="utf-8").rstrip())
+
+    state = [f"- Project: {config.get('project.name', root.name)}, meta at `{root}`."]
+    me = config.get("local.me")
+    if me:
+        name = config.get(f"person.{me}.name", me)
+        role = config.get(f"person.{me}.role", "collaborator")
+        state.append(f"- This session acts for {name} (`{me}`, {role}).")
+    else:
+        state.append(f"- `{LOCAL_CONFIG}` doesn't say who this machine acts for: ask the user for their handle "
+                     f"and set it (`git config -f {LOCAL_CONFIG} local.me <handle>`).")
+    fetched = fetch(root) if not args.no_fetch else None
+    counts = upstream_counts(root)
+    if fetched is False:
+        state.append("- Couldn't fetch the meta's remote: it may be out of date.")
+    if counts and counts[1]:
+        state.append(f"- The meta is {counts[1]} commit(s) behind its upstream: run `pm sync` before reading it.")
+    state += [f"- {line}" for line in dirty_lines(root) if "\n" not in line]
+    if git("status", "--porcelain", cwd=root, check=False).stdout.strip():
+        state.append("- The meta has uncommitted changes (another session's, perhaps): leave them alone unless they're yours.")
+    lessons = [l for l in read_lines(root / ".pm" / "lessons.md") if l.startswith("- ")]
+    if lessons:
+        state.append(f"- `.pm/lessons.md` has {len(lessons)} open lesson(s) for the plugin.")
+    state.append(f"- Plugin: {dev_mode()}")
+    parts.append("## This session\n\n" + "\n".join(state))
+
+    text = "\n\n".join(parts) + "\n"
+    if len(text) > CONTEXT_MAX:
+        cut = "\n\n(pm context truncated; run `pm context` for the rest)\n"
+        text = text[: CONTEXT_MAX - len(cut)] + cut
+    sys.stdout.write(text)
     return 0
 
 
@@ -390,6 +561,25 @@ def main(argv=None):
     p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")
     p.add_argument("--record", choices=("yes", "no"), help="record the user's answer for this plugin path (writes)")
     p.set_defaults(func=cmd_dev)
+
+    p = sub.add_parser("context", help="what a session-start hook injects (fetches the meta's remote)")
+    p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.add_argument("--adapter", help="add this agent tool's glossary (adapters/<name>/glossary.md)")
+    p.add_argument("--no-fetch", action="store_true", help="don't fetch the meta's remote")
+    p.set_defaults(func=cmd_context)
+
+    p = sub.add_parser("sync", help="fetch the meta and fast-forward it when it's behind (writes)")
+    p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("dirty", help="unrecorded work in the meta; exit 1 if any")
+    p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.set_defaults(func=cmd_dirty)
+
+    for name, verb in (("lock", "pause other sessions' git writes in"), ("unlock", "release your lock on")):
+        p = sub.add_parser(name, help=f"{verb} a checkout (writes {LOCK} at its root)")
+        p.add_argument("path", nargs="?", default=".", help="a directory in the checkout (default: .)")
+        p.set_defaults(func=cmd_lock)
 
     args = parser.parse_args(argv)
     return args.func(args)

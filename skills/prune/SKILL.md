@@ -17,7 +17,7 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
 
 ## Steps
 
-1. `git pull --ff-only`, then `pm check`; save its output.
+1. `pm sync`, then `pm check`; save its output.
 2. **Memory and lessons.** Promote what the session's tool saved to memory for this project into the meta (`AGENTS.md`, an overlay, a README), then delete it.
    Open entries in `.pm/lessons.md`: project-specific ones become overlay edits; generic ones stay for the maintainer (or go upstream in development mode).
 3. **Fix what `pm check` flags:**

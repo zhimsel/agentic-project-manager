@@ -292,6 +292,126 @@ class InitTest(unittest.TestCase):
         )
 
 
+class RemoteTest(ProjectTest):
+    """The fixture project with a remote: a bare clone, and a second clone to push from."""
+
+    def setUp(self):
+        super().setUp()
+        self.remote = self.root.parent / "remote.git"
+        subprocess.run(GIT + ["clone", "-q", "--bare", str(self.root), str(self.remote)], check=True)
+        subprocess.run(GIT + ["remote", "add", "origin", str(self.remote)], cwd=self.root, check=True)
+        subprocess.run(GIT + ["fetch", "-q", "origin"], cwd=self.root, check=True)
+        branch = subprocess.run(["git", "branch", "--show-current"], cwd=self.root,
+                                capture_output=True, text=True).stdout.strip()
+        subprocess.run(GIT + ["branch", "-q", "-u", f"origin/{branch}"], cwd=self.root, check=True)
+
+    def push_from_elsewhere(self):
+        other = self.root.parent / "other"
+        subprocess.run(GIT + ["clone", "-q", str(self.remote), str(other)], check=True)
+        (other / "TODO.md").write_text("# TODO\n\nSomeone else's edit.\n")
+        subprocess.run(GIT + ["commit", "-qam", "elsewhere"], cwd=other, check=True)
+        subprocess.run(GIT + ["push", "-q"], cwd=other, check=True)
+
+
+class ContextTest(RemoteTest):
+    def context(self, *args):
+        result = pm("context", *args, cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_rules_and_glossary(self):
+        text = self.context("--adapter", "claude-code")
+        self.assertIn("# pm core rules", text)
+        self.assertIn("AskUserQuestion", text)
+        self.assertNotIn("AskUserQuestion", self.context())
+
+    def test_unknown_adapter(self):
+        self.assertEqual(pm("context", "--adapter", "nope", cwd=self.root).returncode, 2)
+
+    def test_who(self):
+        self.assertIn("doesn't say who this machine acts for", self.context())
+        self.write("pm.local.conf", "[local]\n\tme = alex\n")
+        self.assertIn("acts for Alex (`alex`, owner)", self.context())
+
+    def test_behind(self):
+        self.push_from_elsewhere()
+        self.assertIn("1 commit(s) behind", self.context())
+        self.assertNotIn("behind", self.context("--no-fetch").replace("1 commit(s) behind", ""))
+
+    def test_lessons(self):
+        self.write(".pm/lessons.md", "# Lessons\n\n- project: did X; do Y\n")
+        self.assertIn("1 open lesson(s)", self.context())
+
+    def test_capped(self):
+        self.write(".pm/lessons.md", "".join(f"- lesson {n}\n" for n in range(3000)))
+        core = PM.parent.parent / "rules" / "core.md"
+        self.assertLessEqual(len(self.context()), 10_000)
+        self.assertTrue(core.read_text().strip() in self.context())
+
+
+class SyncTest(RemoteTest):
+    def test_up_to_date(self):
+        result = pm("sync", cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("up to date", result.stdout)
+
+    def test_fast_forwards(self):
+        self.push_from_elsewhere()
+        result = pm("sync", cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("fast-forwarded 1", result.stdout)
+        self.assertIn("Someone else's edit.", (self.root / "TODO.md").read_text())
+
+    def test_diverged(self):
+        self.push_from_elsewhere()
+        self.edit("AGENTS.md", "#", "# x")
+        self.commit()
+        result = pm("sync", cwd=self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("1 ahead and 1 behind", result.stdout)
+
+
+class DirtyTest(RemoteTest):
+    def test_clean(self):
+        result = pm("dirty", cwd=self.root)
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+    def test_uncommitted(self):
+        self.edit("TODO.md", "#", "# x")
+        result = pm("dirty", cwd=self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uncommitted", result.stdout)
+
+    def test_unpushed(self):
+        self.edit("TODO.md", "#", "# x")
+        self.commit()
+        result = pm("dirty", cwd=self.root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("1 meta commit(s) not pushed", result.stdout)
+
+
+class LockTest(ProjectTest):
+    def lock(self, command, session):
+        env = {**os.environ, "PM_SESSION": session}
+        return subprocess.run([sys.executable, str(PM), command], cwd=self.root,
+                              capture_output=True, text=True, env=env)
+
+    def test_lock_and_unlock(self):
+        self.assertEqual(self.lock("lock", "s1").returncode, 0)
+        self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
+        self.assertEqual(self.lock("lock", "s1").returncode, 0)
+        self.assertEqual(self.lock("unlock", "s1").returncode, 0)
+        self.assertFalse((self.root / ".gitlock").exists())
+
+    def test_another_holder(self):
+        self.lock("lock", "s1")
+        self.assertEqual(self.lock("lock", "s2").returncode, 1)
+        result = self.lock("unlock", "s2")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("never remove another's lock", result.stderr)
+        self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
+
+
 class DevTest(unittest.TestCase):
     """pm dev, run from a copy of the plugin laid out as each install method leaves it."""
 
