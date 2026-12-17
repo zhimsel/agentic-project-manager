@@ -1,24 +1,32 @@
-name: Checks
+name: Pull Request CI
 
 on:
   push:
-    branches: [main]
-  # Not on edits to the description or labels: those don't change the code.
+    branches:
+      - 'main' # this maintains caches for use in PR branches
   pull_request:
-    types: [opened, synchronize]
+    types:
+      - opened
+      - reopened
+      - synchronize
+  workflow_dispatch: # because why not?
 
 permissions:
   contents: read
 
 jobs:
   python:
-    name: Python tests
+    name: Python / Test
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os:
+          - ubuntu-latest
+          - macos-latest
         # The oldest supported Python and the newest.
-        python: ["3.9", "3.x"]
+        python:
+          - "3.9"
+          - "3.x"
         # setup-python has no 3.9 build for Ubuntu 26.04 (ubuntu-latest).
         exclude:
           - os: ubuntu-latest
@@ -28,18 +36,17 @@ jobs:
             python: "3.9"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
 
   markdownlint:
-    name: Markdown lint
+    name: Markdown / Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Bundles markdownlint-cli2 0.24.2, the version .pre-commit-config.yaml pins.
+      - uses: actions/checkout@v7
       - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: "**/*.md"
