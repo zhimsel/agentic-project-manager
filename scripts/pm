@@ -21,6 +21,8 @@ LOCAL_CONFIG = "pm.local.conf"
 CONTEXT_MAX = 10_000
 FETCH_TIMEOUT = 5
 
+BRANCH_STATES = ("open", "merged", "dropped")
+BRANCH_COLUMNS = ("Repo", "Branch", "Base", "Lands in", "State")
 STATUSES = ("idea", "not started", "planning", "in progress", "blocked", "done")
 REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
 # A closed subproject is compacted to its outcome, so it keeps different sections.
@@ -41,12 +43,29 @@ CHECKS = {
     "todoLines": {"level": "error", "max": 500},
     "links": {"level": "error"},
     "doneTasks": {"level": "note", "max": 2048},
+    "branches": {"level": "error"},
+    # --facts only: claims of current state checked against the repos on this machine.
+    "worktrees": {"level": "error"},
+    "remoteBranch": {"level": "error"},
+    "unpushed": {"level": "error"},
+    "behindBase": {"level": "error", "max": 50},
+    "doneBranches": {"level": "error"},
+    "unclaimed": {"level": "note"},
+    "pointers": {"level": "error"},
+    "hashes": {"level": "error"},
+    "pastDates": {"level": "error"},
+    "waitsOnDone": {"level": "error"},
 }
 
 
+# Set inside git hooks; pm always works on the repo at `cwd`, never the hook's.
+REPO_ENV = ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_PREFIX")
+
+
 def git(*args, cwd, check=True):
+    env = {k: v for k, v in os.environ.items() if k not in REPO_ENV}
     return subprocess.run(
-        ["git", *args], cwd=cwd, check=check, capture_output=True, text=True
+        ["git", *args], cwd=cwd, check=check, capture_output=True, text=True, env=env
     )
 
 
@@ -163,12 +182,192 @@ def read_lines(path):
     return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
+def branch_rows(lines):
+    """A README's `## Branches` manifest, as (line number, cells) pairs."""
+    out, on = [], False
+    for n, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            on = line.rstrip() == "## Branches"
+            continue
+        if on and line.lstrip().startswith("|"):
+            out.append((n, [c.strip() for c in line.strip().strip("|").split("|")]))
+    return out[2:]
+
+
+class Repos:
+    """The code repos in pm.conf, located on this machine through pm.local.conf."""
+
+    def __init__(self, root, config):
+        self.root, self.config = root, config
+        names = {k.split(".", 1)[1].rsplit(".", 1)[0] for k in config if k.startswith("repo.")}
+        self.names = sorted(names)
+        local = config.get("local.root")
+        self.local_root = Path(local).expanduser() if local else None
+        self._fetched = {}
+
+    def get(self, name, key, default=None):
+        return self.config.get(f"repo.{name}.{key.lower()}", default)
+
+    def expand(self, template, **values):
+        if "{root}" in template and self.local_root is None:
+            return None
+        values = {"root": str(self.local_root), "meta": str(self.root), **values}
+        for key, value in values.items():
+            template = template.replace("{" + key + "}", value)
+        return Path(template).expanduser()
+
+    def clone(self, name):
+        path = self.expand(self.get(name, "path", "{root}/{name}"), name=name)
+        return path if path and (path / ".git").exists() else None
+
+    def worktree(self, name, branch):
+        template = self.get(name, "worktrees") or self.config.get("worktrees.path") or "{root}/{name}.{branch}"
+        return self.expand(template, name=name, branch=branch)
+
+    def default_branch(self, name):
+        return self.get(name, "defaultBranch", "main")
+
+    def fetch(self, name):
+        if name not in self._fetched:
+            clone = self.clone(name)
+            self._fetched[name] = bool(clone) and fetch(clone)
+        return self._fetched[name]
+
+    def ref(self, clone, branch):
+        """The branch's remote ref if it has one, else None."""
+        for ref in (f"{branch}@{{upstream}}", f"origin/{branch}"):
+            out = git("rev-parse", "-q", "--verify", "--symbolic-full-name", ref, cwd=clone, check=False)
+            if out.returncode == 0 and out.stdout.strip():
+                return out.stdout.strip()
+        return None
+
+    def main_ref(self, name):
+        clone = self.clone(name)
+        branch = self.default_branch(name)
+        return self.ref(clone, branch) or branch if clone else None
+
+
+def count(clone, spec):
+    out = git("rev-list", "--count", spec, cwd=clone, check=False)
+    return int(out.stdout) if out.returncode == 0 else 0
+
+
+def current_text(root, readmes):
+    """(file, line number, text) of what claims to be current: STATUS.md, reference/,
+    and each README's Status and Depends lines, handoff notes and open tasks.
+    Done tasks and decisions are history, so they're left out."""
+    out = []
+    files = [root / "STATUS.md", *sorted((root / "reference").rglob("*.md"))]
+    for f in files:
+        out += [(f, n, l) for n, l in enumerate(read_lines(f), 1)]
+    for f, lines in readmes.items():
+        handoff = False
+        for n, l in enumerate(lines, 1):
+            if l.startswith("## "):
+                handoff = l.rstrip() == "## Handoff notes"
+                continue
+            if handoff or re.match(r"\*\*(Status|Depends on):\*\*", l) or re.match(r"\s*- \[ \]", l):
+                out.append((f, n, l))
+    return out
+
+
+def check_facts(root, report, repos, readmes, statuses):
+    """Claims of current state checked against the repos on this machine (`pm check --facts`)."""
+    claimed = {}
+    for f, lines in readmes.items():
+        rel = f.relative_to(root)
+        done = statuses.get(f, "").startswith("done")
+        for n, cells in branch_rows(lines):
+            if len(cells) != len(BRANCH_COLUMNS) or cells[0] not in repos.names:
+                continue  # plain `pm check` reports these
+            repo, branch, base, _, state = cells
+            claimed.setdefault(repo, set()).add(branch)
+            if state != "open":
+                continue
+            where = f"{rel}:{n}: {repo} {branch}"
+            if done:
+                report("doneBranches", f"{where}: open, but the subproject is done")
+            clone = repos.clone(repo)
+            if clone is None:
+                print(f"NOTE: {where}: no clone of {repo} on this machine; skipped")
+                continue
+            if not repos.fetch(repo):
+                print(f"NOTE: couldn't fetch {repo}; remote checks may be stale")
+            if git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=clone, check=False).returncode:
+                report("worktrees", f"{where}: no such branch in {clone}")
+                continue
+            current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
+            path = clone if current == branch else repos.worktree(repo, branch)
+            listed = git("worktree", "list", "--porcelain", cwd=clone, check=False).stdout
+            have = {Path(l[9:]).resolve() for l in listed.splitlines() if l.startswith("worktree ")}
+            if path is None:
+                print(f"NOTE: {where}: set local.root in {LOCAL_CONFIG} to check its worktree")
+            elif path.resolve() not in have:
+                report("worktrees", f"{where}: no worktree at {path}")
+            remote = repos.ref(clone, branch)
+            if remote is None:
+                report("remoteBranch", f"{where}: not on the remote (never pushed, or deleted)")
+            elif count(clone, f"{remote}..refs/heads/{branch}"):
+                report("unpushed", f"{where}: {count(clone, f'{remote}..refs/heads/{branch}')} commit(s) not pushed")
+            base_ref = repos.ref(clone, base) or base
+            behind = count(clone, f"refs/heads/{branch}..{base_ref}")
+            if behind > report.max("behindBase"):
+                report("behindBase", f"{where}: {behind} commits behind {base} (max {report.max('behindBase')})")
+
+    for repo in repos.names:
+        clone = repos.clone(repo)
+        if clone is None:
+            continue
+        heads = git("for-each-ref", "--format=%(refname:short)", "refs/heads", cwd=clone, check=False).stdout.split()
+        for branch in heads:
+            if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
+                report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
+
+    text = current_text(root, readmes)
+    clones = [c for c in (repos.clone(r) for r in repos.names) if c] + [root]
+    for f, n, line in text:
+        for h in re.findall(r"`([0-9a-f]{7,40})`", line):
+            if not any(git("cat-file", "-e", f"{h}^{{commit}}", cwd=c, check=False).returncode == 0 for c in clones):
+                report("hashes", f"{f.relative_to(root)}:{n}: commit {h} isn't in any repo on this machine")
+        m = re.search(r"\b(until|by|before|ends?|expires?|due) (about |around )?(\d{4}-\d{2}-\d{2})", line)
+        if m and m.group(3) < datetime.date.today().isoformat():
+            report("pastDates", f"{f.relative_to(root)}:{n}: past date: {m.group(0)}")
+
+    done_names = [f.parent.name for f, s in statuses.items() if s.startswith("done")]
+    for name in done_names:
+        pattern = re.compile(rf"(after|waits? (for|on)|until) \[?{re.escape(name)}\b")
+        for f, n, line in text:
+            if f.parent.name != name and pattern.search(line):
+                report("waitsOnDone", f"{f.relative_to(root)}:{n}: waits on {name}, which is done")
+
+    if repos.names:
+        names = "|".join(re.escape(r) for r in repos.names)
+        pointer = re.compile(rf"`({names}):([^`#\s]+)(?:#([^`]+))?`")
+        for f in markdown_files(root):
+            for n, line in enumerate(read_lines(f), 1):
+                for repo, path, heading in pointer.findall(line):
+                    where = f"{f.relative_to(root)}:{n}: `{repo}:{path}`"
+                    ref = repos.main_ref(repo)
+                    if ref is None:
+                        continue
+                    shown = git("show", f"{ref}:{path}", cwd=repos.clone(repo), check=False)
+                    if shown.returncode:
+                        report("pointers", f"{where}: no such file on {repo}'s {repos.default_branch(repo)}")
+                    elif heading and not any(
+                        re.fullmatch(r"#+\s+" + re.escape(heading) + r"\s*", l, re.I) for l in shown.stdout.splitlines()
+                    ):
+                        report("pointers", f"{where}: no heading '{heading}' in it")
+
+
 def cmd_check(args):
     root = find_root(args.path)
     if root is None:
         print(f"pm: no {CONFIG} in {Path(args.path).resolve()} or above", file=sys.stderr)
         return 2
-    report = Report(read_config(root))
+    config = read_config(root)
+    report = Report(config)
+    repos = Repos(root, config)
+    readmes, statuses = {}, {}
     status_lines = read_lines(root / "STATUS.md")
     rows = status_rows(status_lines)
     waiting = section(status_lines, "## Waiting on")
@@ -182,6 +381,7 @@ def cmd_check(args):
             report("readme", f"projects/{name}/ has no README.md")
             continue
         lines = read_lines(readme)
+        readmes[readme] = lines
 
         status = next(
             (l.split("**Status:**", 1)[1].strip() for l in lines if l.startswith("**Status:**")),
@@ -193,6 +393,7 @@ def cmd_check(args):
         elif keyword is None:
             report("statusLine", f"{rel}: invalid status '{status}' (one of: {', '.join(STATUSES)})")
 
+        statuses[readme] = status or ""
         closed = bool(status and status.startswith("done (closed"))
         for heading in DONE_SECTIONS if closed else REQUIRED_SECTIONS:
             if heading not in (l.rstrip() for l in lines):
@@ -220,6 +421,15 @@ def cmd_check(args):
             report("waitingOn", f"{rel} waits on someone, but STATUS.md's 'Waiting on' has no '- {name}:' line")
         elif status_waits and not readme_waits:
             report("waitingOn", f"STATUS.md waits on someone for {name}, but {rel} has no '**Waiting on:**' line")
+
+        for n, cells in branch_rows(lines):
+            if len(cells) != len(BRANCH_COLUMNS):
+                report("branches", f"{rel}:{n}: Branches rows have {len(BRANCH_COLUMNS)} columns "
+                       f"({' | '.join(BRANCH_COLUMNS)})")
+            elif cells[0] not in repos.names:
+                report("branches", f"{rel}:{n}: repo '{cells[0]}' isn't in {CONFIG}")
+            elif cells[4] not in BRANCH_STATES:
+                report("branches", f"{rel}:{n}: state '{cells[4]}' (one of: {', '.join(BRANCH_STATES)})")
 
         if report.on("doneTasks"):
             done_bytes, in_done = 0, False
@@ -261,6 +471,9 @@ def cmd_check(args):
                 base = root if target.startswith("/") else f.parent
                 if not (base / target.lstrip("/")).exists():
                     report("links", f"{f.relative_to(root)}: broken link '{link}'")
+
+    if args.facts:
+        check_facts(root, report, repos, readmes, statuses)
 
     dirty = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
     if dirty:
@@ -398,7 +611,8 @@ def upstream_counts(root):
 
 def fetch(root):
     """Fetch the meta's remote quietly; False if it failed or took too long."""
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}  # never wait on a credential prompt
+    env = {k: v for k, v in os.environ.items() if k not in REPO_ENV}
+    env["GIT_TERMINAL_PROMPT"] = "0"  # never wait on a credential prompt
     try:
         return subprocess.run(["git", "fetch", "-q"], cwd=root, env=env, capture_output=True,
                               timeout=FETCH_TIMEOUT).returncode == 0
@@ -445,6 +659,26 @@ def dirty_lines(root):
             lines.append("the meta's branch has no upstream: nothing is pushed")
     elif counts[0]:
         lines.append(f"{counts[0]} meta commit(s) not pushed")
+    repos = Repos(root, read_config(root))
+    for readme in sorted((root / "projects").glob("*/README.md")):
+        for _, cells in branch_rows(read_lines(readme)):
+            if len(cells) != len(BRANCH_COLUMNS) or cells[4] != "open" or cells[0] not in repos.names:
+                continue
+            repo, branch = cells[0], cells[1]
+            clone = repos.clone(repo)
+            if clone is None:
+                continue
+            current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
+            path = clone if current == branch else repos.worktree(repo, branch)
+            if path and path.is_dir() and git("status", "--porcelain", cwd=path, check=False).stdout.strip():
+                lines.append(f"uncommitted changes in {repo} {branch} ({path})")
+            remote = repos.ref(clone, branch)
+            ahead = count(clone, f"{remote}..refs/heads/{branch}") if remote else 0
+            if ahead:
+                lines.append(f"{ahead} commit(s) on {repo} {branch} not pushed")
+            elif remote is None and git("rev-parse", "-q", "--verify", f"refs/heads/{branch}",
+                                        cwd=clone, check=False).returncode == 0:
+                lines.append(f"{repo} {branch} isn't pushed")
     return lines
 
 
@@ -548,6 +782,8 @@ def main(argv=None):
 
     p = sub.add_parser("check", help="check the project files (read-only)")
     p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.add_argument("--facts", action="store_true",
+                   help="also check claims of current state against the repos on this machine (fetches them)")
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("init", help="create a project skeleton (writes)")

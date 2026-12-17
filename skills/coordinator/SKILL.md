@@ -13,10 +13,10 @@ It doesn't do subproject work: that runs in its own session (`/pm:project <name>
 
 ## Start
 
-1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check`; fix mechanical issues as the `project` skill describes.
+1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check --facts`; fix mechanical issues as the `project` skill describes.
 2. Read `STATUS.md` and `TODO.md`.
    Read a subproject README only when its row, a dated item or a pending doc update calls for it.
-3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (under `local.root`) and log its default branch, plus each open branch's commits not yet on it.
+3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (under `local.root`) and log its default branch, plus the commits of each `open` row in the subprojects' `## Branches` tables not yet on it.
    Flag work `STATUS.md` doesn't reflect yet, unpushed or long-unmerged branches, and pending `fixup!`/`squash!` commits.
 4. Pending doc updates (external docs on): the `## Doc updates` sections of `projects/*/README.md`, skipping "None pending".
 5. Dated items: search `projects/`, `reference/` and `TODO.md` for dates from today to about six weeks out.

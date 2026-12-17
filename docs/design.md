@@ -91,6 +91,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
+	path = {root}/{name}       ; optional: the clone (pm.local.conf may override it per machine)
 	push = ask                 ; ask | always | never: pushes to the default branch
 	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | note | off, for gradual adoption
@@ -115,7 +116,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 
 ## Branch manifest
 
-Each subproject README gets a `## Branches` table; row order is landing order:
+Each subproject README gets a `## Branches` table; row order is landing order, and State is `open`, `merged` or `dropped`:
 
 ```text
 | Repo     | Branch        | Base         | Lands in     | State |
@@ -128,7 +129,10 @@ Worktree paths come from `worktrees.path` (or a repo's own `worktrees`) and `roo
 Placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo) and `{branch}`.
 Each project picks its layout: worktrees beside the clones (`{root}/{name}.{branch}`, the default) or gathered inside the meta (`{meta}/repos/{name}.{branch}`, gitignored there).
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
-`pm check --facts` reads all tables and flags: missing worktrees (on this machine), branches gone from the remote while still `open`, unpushed commits, branches far behind their base, open branches of a `done` subproject, and branches in the repos that no subproject claims.
+Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as notes, branches in the repos that no subproject claims.
+A repo with no clone on this machine is skipped with a note.
+It also checks text that claims to be current (`STATUS.md`, `reference/`, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch.
+`pm dirty` adds `open` branches with uncommitted changes or unpushed commits.
 
 ## Decisions without numbers
 

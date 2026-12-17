@@ -26,6 +26,14 @@ Open tasks in full; done tasks one line each (details stay in git).
 
 - [ ] ...
 
+## Branches
+
+One row per branch the subproject works on, in landing order; `pm check --facts` compares them with the repos.
+State: `open`, `merged` or `dropped`.
+
+| Repo | Branch | Base | Lands in | State |
+| ---- | ------ | ---- | -------- | ----- |
+
 ## Handoff notes
 
 A snapshot, rewritten at each checkpoint (not appended), about 10 lines (`pm check` flags more than 15):
@@ -33,7 +41,6 @@ A snapshot, rewritten at each checkpoint (not appended), about 10 lines (`pm che
 - **State:** where things stand.
 - **Next:** the next step.
 - **Waiting on:** <handle>: decisions or actions, if any (omit the line otherwise).
-- **Branches:** in-flight branches and worktrees, if any.
 - **Gotchas:** only what a fresh session would trip over.
 
 Git keeps the history; lasting findings go in Decisions, Tasks, or a topic file beside this README.

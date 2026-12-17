@@ -12,6 +12,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 PM = REPO / "scripts" / "pm"
 FIXTURES = REPO / "tests" / "fixtures"
+# Tests run inside the pre-commit hook too, where git's repo variables point at this repo.
+for _var in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_PREFIX"):
+    os.environ.pop(_var, None)
 # Tests must not depend on the runner's git identity or signing setup.
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
 
@@ -388,6 +391,137 @@ class DirtyTest(RemoteTest):
         result = pm("dirty", cwd=self.root)
         self.assertEqual(result.returncode, 1)
         self.assertIn("1 meta commit(s) not pushed", result.stdout)
+
+
+class BranchesTest(ProjectTest):
+    def test_columns(self):
+        self.edit("projects/alpha/README.md", "| main     | open  |", "| open  |")
+        self.assertIssue("branches", "5 columns")
+
+    def test_unknown_repo(self):
+        self.edit("projects/alpha/README.md", "| code | alpha-build", "| nope | alpha-build")
+        self.assertIssue("branches", "repo 'nope'")
+
+    def test_state(self):
+        self.edit("projects/alpha/README.md", "| open  |", "| wip   |")
+        self.assertIssue("branches", "state 'wip'")
+
+
+class FactsTest(ProjectTest):
+    """The fixture with its `code` repo: a clone with a remote, and alpha's branch in a worktree."""
+
+    def setUp(self):
+        super().setUp()
+        dev = self.root.parent
+        self.write("pm.local.conf", f"[local]\n\troot = {dev}\n")
+        self.remote = dev / "code.git"
+        self.clone = dev / "code"
+        subprocess.run(GIT + ["init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
+        subprocess.run(GIT + ["clone", "-q", str(self.remote), str(self.clone)], check=True, capture_output=True)
+        self.code_git("checkout", "-q", "-b", "main")
+        (self.clone / "README.md").write_text("# code\n\n## Usage\n")
+        self.code_git("add", "-A")
+        self.code_git("commit", "-qm", "init")
+        self.code_git("push", "-q", "-u", "origin", "main")
+        self.worktree = dev / "code.alpha-build"
+        self.code_git("worktree", "add", "-q", "-b", "alpha-build", str(self.worktree))
+        self.code_git("push", "-q", "-u", "origin", "alpha-build", cwd=self.worktree)
+
+    def code_git(self, *args, cwd=None):
+        return subprocess.run(GIT + list(args), cwd=cwd or self.clone, check=True,
+                              capture_output=True, text=True).stdout
+
+    def facts(self):
+        return self.check("--facts")
+
+    def assertFact(self, name, fragment, level="ISSUE"):
+        result = self.facts()
+        self.assertIn(f"{level} [{name}]:", result.stdout)
+        self.assertIn(fragment, result.stdout)
+
+    def handoff(self, text):
+        self.edit("projects/alpha/README.md", "- **Next:** build it.", f"- **Next:** {text}")
+
+    def test_clean(self):
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_missing_worktree(self):
+        self.code_git("worktree", "remove", str(self.worktree))
+        self.assertFact("worktrees", "no worktree at")
+
+    def test_missing_branch(self):
+        self.edit("projects/alpha/README.md", "| code | alpha-build", "| code | gone       ")
+        self.assertFact("worktrees", "no such branch")
+
+    def test_unpushed(self):
+        self.code_git("commit", "-q", "--allow-empty", "-m", "wip", cwd=self.worktree)
+        self.assertFact("unpushed", "1 commit(s) not pushed")
+
+    def test_gone_from_remote(self):
+        self.code_git("push", "-q", "origin", "--delete", "alpha-build")
+        self.code_git("branch", "-q", "--unset-upstream", "alpha-build")
+        self.assertFact("remoteBranch", "not on the remote")
+
+    def test_behind_base(self):
+        self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "behindBase"]\n\tmax = 0\n')
+        self.code_git("commit", "-q", "--allow-empty", "-m", "on main")
+        self.code_git("push", "-q")
+        self.assertFact("behindBase", "1 commits behind main")
+
+    def test_open_branch_of_done_subproject(self):
+        self.edit("projects/alpha/README.md", "**Status:** in progress", "**Status:** done")
+        self.edit("STATUS.md", "| in progress |", "| done        |")
+        self.assertFact("doneBranches", "the subproject is done")
+
+    def test_unclaimed(self):
+        self.code_git("branch", "stray")
+        self.assertFact("unclaimed", "branch stray", level="NOTE")
+        self.assertEqual(self.facts().returncode, 0)
+
+    def test_hashes(self):
+        real = self.code_git("rev-parse", "--short", "HEAD").strip()
+        self.handoff(f"see `{real}`.")
+        self.assertEqual(self.facts().returncode, 0, self.facts().stdout)
+        self.edit("projects/alpha/README.md", f"`{real}`", "`deadbee`")
+        self.assertFact("hashes", "commit deadbee")
+
+    def test_past_date(self):
+        self.handoff("finish by 2020-01-01.")
+        self.assertFact("pastDates", "by 2020-01-01")
+
+    def test_waits_on_done(self):
+        self.handoff("build it after beta.")
+        self.assertFact("waitsOnDone", "waits on beta")
+
+    def test_pointers(self):
+        self.handoff("see `code:README.md#Usage`.")
+        self.assertEqual(self.facts().returncode, 0, self.facts().stdout)
+        self.edit("projects/alpha/README.md", "#Usage", "#Install")
+        self.assertFact("pointers", "no heading 'Install'")
+        self.edit("projects/alpha/README.md", "`code:README.md#Install`", "`code:docs/x.md`")
+        self.assertFact("pointers", "no such file")
+
+    def test_no_clone_is_skipped(self):
+        shutil.rmtree(self.clone)
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("no clone of code", result.stdout)
+
+    def test_dirty_branch(self):
+        self.commit_local()
+        self.assertEqual(pm("dirty", cwd=self.root).stdout, "")
+        (self.worktree / "x").write_text("x")
+        self.code_git("add", "x", cwd=self.worktree)
+        self.assertIn("uncommitted changes in code alpha-build", pm("dirty", cwd=self.root).stdout)
+        self.code_git("commit", "-qm", "x", cwd=self.worktree)
+        self.assertIn("1 commit(s) on code alpha-build not pushed", pm("dirty", cwd=self.root).stdout)
+
+    def commit_local(self):
+        # pm.local.conf is the machine's own: ignore it, as pm init's .gitignore does.
+        self.write(".gitignore", "pm.local.conf\n")
+        subprocess.run(GIT + ["add", ".gitignore"], cwd=self.root, check=True)
+        self.commit()
 
 
 class LockTest(ProjectTest):
