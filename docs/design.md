@@ -38,7 +38,6 @@ What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 ```
 pm.conf            project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
-CLAUDE.md            "@AGENTS.md" (Claude Code adapter)
 STATUS.md            dashboard
 DECISIONS.md         cross-cutting decisions, append-only
 TODO.md              small items with no subproject home
@@ -54,6 +53,7 @@ reference/           optional shared reference (inventories, query recipes)
 ```
 
 The project's own rules (its context, goals, conventions for its repos) stay in `AGENTS.md`, which every agent tool already loads.
+No `CLAUDE.md` by default, since current Claude Code loads `AGENTS.md`; `/pm:init` adds a one-line `@AGENTS.md` stub only for a Claude Code that doesn't (an old version, or the setting turned off).
 The plugin's core rules aren't copied in: the adapter injects them at session start, so a plugin update reaches every project.
 
 ### Meta home
