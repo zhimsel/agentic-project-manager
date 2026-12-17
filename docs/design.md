@@ -53,7 +53,7 @@ reference/           optional shared reference (inventories, query recipes)
 ```
 
 The project's own rules (its context, goals, conventions for its repos) stay in `AGENTS.md`, which every agent tool already loads.
-No `CLAUDE.md` by default, since current Claude Code loads `AGENTS.md`; `/pm:init` adds a one-line `@AGENTS.md` stub only for a Claude Code that doesn't (an old version, or the setting turned off).
+No `CLAUDE.md` by default, since current Claude Code loads `AGENTS.md`; `/pm:init` adds a one-line `@AGENTS.md` stub only for a Claude Code that doesn't (an old version, or the setting turned off), and tells the user how to update Claude Code or turn the setting on, which makes the stub unnecessary.
 The plugin's core rules aren't copied in: the adapter injects them at session start, so a plugin update reaches every project.
 
 ### Meta home
