@@ -334,7 +334,7 @@ class DevTest(unittest.TestCase):
         plugin = self.tmp / "monorepo" / "pm"
         plugin.mkdir(parents=True)
         self.dev(plugin, plugin.parent, "--record", "yes")
-        self.assertTrue((self.tmp / "config" / "pm" / "config").is_file())
+        self.assertTrue((self.tmp / "config" / "agentic-project-manager" / "config").is_file())
         self.assertTrue(self.dev(plugin).startswith("development:"))
         self.dev(plugin, None, "--record", "no")
         self.assertTrue(self.dev(plugin).startswith("release:"))

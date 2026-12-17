@@ -207,7 +207,7 @@ When a skill proves wrong in a session:
 - **Generic lesson, development mode** (the plugin runs from a writable git checkout): edit the skill there, commit separately.
   `pm dev` detects it per machine, with nothing to configure: agent tools load a plugin under development in place (Claude Code's `--plugin-dir`, or a marketplace added from a local path) and copy release installs into a plugin cache.
   When it can't tell (a checkout's subdirectory, a read-only checkout), the session asks the user and records the answer with `pm dev --record`, so later sessions don't ask again.
-  The answer goes in a user-level `~/.config/pm/config` (`$XDG_CONFIG_HOME`), keyed by the plugin's path: like the detection, it's per machine, not per project.
+  The answer goes in a user-level `~/.config/agentic-project-manager/config` (`$XDG_CONFIG_HOME`), keyed by the plugin's path: like the detection, it's per machine, not per project.
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
 

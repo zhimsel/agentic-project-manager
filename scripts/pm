@@ -336,7 +336,7 @@ def user_config():
     # Per machine and user, not per project: whether this machine develops the
     # plugin doesn't depend on which project a session is in.
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "pm" / "config"
+    return Path(base) / "agentic-project-manager" / "config"
 
 
 def cmd_dev(args):
