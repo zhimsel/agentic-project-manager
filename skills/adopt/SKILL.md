@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Convert an existing project (its own status, decision, notes or rules files, skills and check scripts) into a pm project - survey it read-only, record a mapping and step plan in .pm/adopt-plan.md, get the user's go-ahead, then convert it one approved commit at a time until pm check is clean. Resumes from that plan in a later session. Use when the user wants to bring an existing project under pm, convert ad-hoc project notes or a home-grown project system, or types /pm:adopt. For a project with no meta yet, use /pm:init.
+description: Convert an existing project (its own status, decision, notes or rules files, skills and check scripts) into a pm project - survey it read-only, record a mapping and step plan outside the project, get the user's go-ahead, then convert it one approved commit at a time until pm check is clean. Resumes from that plan in a later session. Use when the user wants to bring an existing project under pm, convert ad-hoc project notes or a home-grown project system, or types /pm:adopt. For a project with no meta yet, use /pm:init.
 ---
 
 # adopt
@@ -8,17 +8,17 @@ description: Convert an existing project (its own status, decision, notes or rul
 Converts an existing project into a pm project (the layout `pm init` creates).
 The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below); `<dir>` is the project's meta directory.
 
-**Read-only until approved.** Before the go-ahead, the only file this skill writes is the plan, `<dir>/.pm/adopt-plan.md`, left uncommitted.
-Never stage or commit anything (the old state, the plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
+**Read-only until approved.** Before the go-ahead, nothing in `<dir>` changes: the plan lives outside it, at the path `pm adopt --plan <dir>` prints (the scratch plan).
+Never write, stage or commit anything in `<dir>` (the old state, the plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
 
 ## 1. Resume or survey
 
-- If `<dir>/.pm/adopt-plan.md` exists, resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
+- If `<dir>/.pm/adopt-plan.md` exists (the plan after approval), or else the scratch plan, resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
   Its `## Steps` checklist says where to continue; an unticked step whose commit exists in `git log` was done but not ticked.
 - Otherwise run `pm adopt --survey <dir>`: git state, the layout's gaps, the project's own skills, numbered decisions, branches listed in prose, and every check as it would run once adopted.
   Then read what it points at, delegating bulk reading to a cheap model: the instructions files, the dashboard and decision files, a few subproject READMEs (and any long running logs), the project's skills, check scripts and hooks in the tool's project config, and the tool's memory for this directory.
   Find every repo, branch and worktree the project touches.
-- Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to `<dir>/.pm/adopt-plan.md`, paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
+- Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to the scratch plan (create its directory), paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
   Update the plan as each later section is settled, so a session that stops can resume from it.
 
 ## 2. Interview
@@ -45,7 +45,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
 - **Memory:** promoted into the meta, then deleted once the conversion lands.
 - **Checks still failing:** set to `level = note` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
 
-Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are); (2) the plan; (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`; (4) rules; (5) skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO; (8) reference, memory and external docs; (9) delete the plan.
+Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are); (2) the plan, moved from scratch into `<dir>/.pm/adopt-plan.md` (delete the scratch copy); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`; (4) rules; (5) skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO; (8) reference, memory and external docs; (9) delete the plan.
 
 ## 4. Go-ahead
 

@@ -472,6 +472,16 @@ class AdoptSurveyTest(unittest.TestCase):
                                 capture_output=True, text=True).stdout
         self.assertEqual(status, "")
 
+    def test_plan_outside_project(self):
+        env = {**os.environ, "XDG_STATE_HOME": str(self.root.parent / "state")}
+        result = subprocess.run([sys.executable, str(PM), "adopt", "--plan", str(self.root)],
+                                capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = Path(result.stdout.strip())
+        self.assertEqual(plan.parent, self.root.parent / "state" / "agentic-project-manager" / "adopt")
+        self.assertTrue(plan.name.startswith("old-"))
+        self.assertFalse(plan.exists())
+
     def test_init_keep_existing(self):
         result = pm("init", str(self.root), "--keep-existing", cwd=self.root)
         self.assertEqual(result.returncode, 0, result.stderr)
