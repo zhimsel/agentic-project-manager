@@ -6,6 +6,7 @@ Python 3.9+ standard library and git only (AGENTS.md, "Principles").
 
 import argparse
 import datetime
+import os
 import re
 import subprocess
 import sys
@@ -331,6 +332,25 @@ def cmd_init(args):
     return 0
 
 
+def cmd_dev(args):
+    # Agent tools load a plugin under development in place (from its checkout)
+    # and copy release installs into a plugin cache, so where this script runs
+    # from tells the two apart, per machine, with nothing to configure.
+    root = PLUGIN_ROOT
+    if "cache" in root.parts and "plugins" in root.parts[: root.parts.index("cache")]:
+        print(f"release: {root} (an installed copy)")
+        return 0
+    top = git("rev-parse", "--show-toplevel", cwd=root, check=False)
+    if top.returncode != 0:
+        print(f"release: {root} (not a git checkout)")
+        return 0
+    if Path(top.stdout.strip()).resolve() == root and os.access(root, os.W_OK):
+        print(f"development: {root}")
+        return 0
+    print(f"unsure: {root} is inside a git checkout ({top.stdout.strip()}) but not a writable checkout root; ask the user")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="pm", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -346,6 +366,9 @@ def main(argv=None):
     p.add_argument("--person-name", help="the owner's display name")
     p.add_argument("--mode", choices=("separate", "branch"), default="separate", help="meta home")
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")
+    p.set_defaults(func=cmd_dev)
 
     args = parser.parse_args(argv)
     return args.func(args)

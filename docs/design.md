@@ -109,7 +109,6 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [local]
 	root = ~/dev               ; where repos and worktrees live on this machine
 	me = alex                  ; which person this machine's sessions act for
-	pluginDev = ~/dev/agentic-project-manager  ; development mode: a plugin checkout lessons go to
 ```
 
 ## Branch manifest
@@ -176,6 +175,7 @@ Commands, all read-only unless noted:
 | `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                  |
 | `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project.                                                         |
+| `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                              |
 | `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
 
 ## Skills
@@ -200,8 +200,9 @@ Per-skill changelogs go: they cost tokens on every load, and git log holds the h
 
 When a skill proves wrong in a session:
 
-- **Generic lesson, development mode** (`local.pluginDev` names a checkout of the plugin): edit the skill there, commit separately.
-  An explicit setting, not detection: whether an installed plugin's directory is a git checkout differs between install methods.
+- **Generic lesson, development mode** (the plugin runs from a writable git checkout): edit the skill there, commit separately.
+  `pm dev` detects it per machine, with nothing to configure: agent tools load a plugin under development in place (Claude Code's `--plugin-dir`, or a marketplace added from a local path) and copy release installs into a plugin cache.
+  When it can't tell (a checkout's subdirectory, a read-only checkout), the session asks the user.
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
 

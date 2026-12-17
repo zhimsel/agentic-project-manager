@@ -291,5 +291,41 @@ class InitTest(unittest.TestCase):
         )
 
 
+class DevTest(unittest.TestCase):
+    """pm dev, run from a copy of the plugin laid out as each install method leaves it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+
+    def dev(self, plugin, git_root=None):
+        (plugin / "scripts").mkdir(parents=True)
+        shutil.copy(PM, plugin / "scripts" / "pm")
+        if git_root is not None:
+            subprocess.run(GIT + ["init", "-q"], cwd=git_root, check=True)
+        result = subprocess.run(
+            [sys.executable, str(plugin / "scripts" / "pm"), "dev"], capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_checkout(self):
+        plugin = self.tmp / "agentic-project-manager"
+        self.assertTrue(self.dev(plugin, git_root=plugin).startswith("development:"))
+
+    def test_not_a_checkout(self):
+        self.assertTrue(self.dev(self.tmp / "pm").startswith("release:"))
+
+    def test_plugin_cache(self):
+        plugin = self.tmp / "plugins" / "cache" / "market" / "pm" / "0.1.0"
+        self.assertTrue(self.dev(plugin, git_root=plugin).startswith("release:"))
+
+    def test_subdirectory_of_a_checkout(self):
+        plugin = self.tmp / "monorepo" / "pm"
+        plugin.mkdir(parents=True)
+        self.assertTrue(self.dev(plugin, git_root=plugin.parent).startswith("unsure:"))
+
+
 if __name__ == "__main__":
     unittest.main()
