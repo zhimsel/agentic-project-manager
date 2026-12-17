@@ -212,5 +212,84 @@ class LevelTest(ProjectTest):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("must be error, note or off", result.stderr)
 
+
+class InitTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+
+    def init(self, *args):
+        return pm("init", *args, cwd=self.tmp)
+
+    def git_config(self, root, file, key):
+        return subprocess.run(
+            ["git", "config", "-f", str(root / file), key], capture_output=True, text=True
+        ).stdout.strip()
+
+    def test_skeleton_passes_check(self):
+        root = self.tmp / "meta"
+        result = self.init(str(root), "--name", "demo", "--person", "alex", "--person-name", "Alex")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for f in ("AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", ".gitignore", "pm.conf"):
+            self.assertTrue((root / f).is_file(), f)
+        self.assertTrue((root / "projects").is_dir())
+        self.assertIn("# demo", (root / "AGENTS.md").read_text())
+        self.assertIn(f"Last updated: {datetime.date.today().isoformat()}", (root / "STATUS.md").read_text())
+        self.assertEqual(self.git_config(root, "pm.conf", "project.name"), "demo")
+        self.assertEqual(self.git_config(root, "pm.conf", "person.alex.role"), "owner")
+        self.assertEqual(self.git_config(root, "pm.local.conf", "local.me"), "alex")
+        subprocess.run(GIT + ["init", "-q"], cwd=root, check=True)
+        result = pm("check", cwd=root)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_local_config_is_ignored(self):
+        root = self.tmp / "meta"
+        self.init(str(root), "--person", "alex")
+        subprocess.run(GIT + ["init", "-q"], cwd=root, check=True)
+        ignored = subprocess.run(["git", "check-ignore", "-q", "pm.local.conf"], cwd=root)
+        self.assertEqual(ignored.returncode, 0)
+
+    def test_name_defaults_to_directory(self):
+        root = self.tmp / "home-infra"
+        self.init(str(root))
+        self.assertEqual(self.git_config(root, "pm.conf", "project.name"), "home-infra")
+
+    def test_refuses_existing_project(self):
+        root = self.tmp / "meta"
+        self.init(str(root))
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("already exists", result.stderr)
+
+    def test_refuses_existing_meta_files(self):
+        root = self.tmp / "meta"
+        root.mkdir()
+        (root / "STATUS.md").write_text("# Status\n")
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("won't overwrite", result.stderr)
+        self.assertEqual((root / "STATUS.md").read_text(), "# Status\n")
+
+    def test_refuses_any_existing_template_file(self):
+        root = self.tmp / "meta"
+        root.mkdir()
+        (root / "AGENTS.md").write_text("mine\n")
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("AGENTS.md", result.stderr)
+        self.assertFalse((root / "pm.conf").exists())
+
+    def test_merges_existing_gitignore(self):
+        root = self.tmp / "meta"
+        root.mkdir()
+        (root / ".gitignore").write_text("node_modules/\nraw/")
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            (root / ".gitignore").read_text(), "node_modules/\nraw/\n.gitlock\npm.local.conf\n"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

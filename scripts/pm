@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = "pm.conf"
 LOCAL_CONFIG = "pm.local.conf"
 
@@ -269,6 +270,67 @@ def cmd_check(args):
     return 0
 
 
+def cmd_init(args):
+    root = Path(args.path).resolve()
+    if (root / CONFIG).exists():
+        print(f"pm: {root / CONFIG} already exists", file=sys.stderr)
+        return 1
+    name = args.name or root.name
+    values = {"name": name, "date": datetime.date.today().isoformat()}
+
+    templates = PLUGIN_ROOT / "templates" / "project"
+    files = {}
+    for src in sorted(p for p in templates.rglob("*") if p.is_file()):
+        rel = str(src.relative_to(templates))
+        # Stored without the dot, so the template doesn't act as this repo's .gitignore.
+        rel = ".gitignore" if rel == "gitignore" else rel
+        text = src.read_text(encoding="utf-8")
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", value)
+        files[rel] = text
+
+    # init never overwrites; converting existing meta files is the adopt skill's job.
+    # An existing .gitignore is the exception: it only gains the lines pm needs.
+    existing = [rel for rel in files if rel != ".gitignore" and (root / rel).exists()]
+    if existing:
+        print(f"pm: already exist in {root}: {', '.join(existing)}; init won't overwrite them", file=sys.stderr)
+        return 1
+
+    root.mkdir(parents=True, exist_ok=True)
+    # pm.conf goes first: if anything below fails, a rerun stops at "already exists"
+    # instead of half-overwriting the skeleton.
+    conf = str(root / CONFIG)
+    settings = [("project.name", name), ("meta.mode", args.mode)]
+    if args.person:
+        settings += [
+            (f"person.{args.person}.name", args.person_name or args.person),
+            (f"person.{args.person}.role", "owner"),
+        ]
+    for key, value in settings:
+        git("config", "-f", conf, key, value, cwd=root)
+    written = [CONFIG]
+    if args.person:
+        git("config", "-f", str(root / LOCAL_CONFIG), "local.me", args.person, cwd=root)
+        written.append(LOCAL_CONFIG)
+
+    for rel, text in files.items():
+        dest = root / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists():  # .gitignore
+            have = dest.read_text(encoding="utf-8")
+            missing = [l for l in text.splitlines() if l not in have.splitlines()]
+            if not missing:
+                continue
+            text = have + ("" if have.endswith("\n") or not have else "\n") + "\n".join(missing) + "\n"
+        dest.write_text(text, encoding="utf-8")
+        written.append(rel)
+    (root / "projects").mkdir(exist_ok=True)
+
+    for rel in sorted(written):
+        print(rel)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="pm", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -276,6 +338,14 @@ def main(argv=None):
     p = sub.add_parser("check", help="check the project files (read-only)")
     p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("init", help="create a project skeleton (writes)")
+    p.add_argument("path", nargs="?", default=".", help="the meta repo's directory (default: .)")
+    p.add_argument("--name", help="project name (default: the directory's name)")
+    p.add_argument("--person", help="the owner's handle, used in 'Waiting on' lists")
+    p.add_argument("--person-name", help="the owner's display name")
+    p.add_argument("--mode", choices=("separate", "branch"), default="separate", help="meta home")
+    p.set_defaults(func=cmd_init)
 
     args = parser.parse_args(argv)
     return args.func(args)
