@@ -1,6 +1,7 @@
 """Tests for scripts/pm, run against copies of the fixture projects in tests/fixtures/."""
 
 import datetime
+import os
 import shutil
 import subprocess
 import sys
@@ -231,7 +232,7 @@ class InitTest(unittest.TestCase):
         root = self.tmp / "meta"
         result = self.init(str(root), "--name", "demo", "--person", "alex", "--person-name", "Alex")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for f in ("AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", ".gitignore", "pm.conf"):
+        for f in ("AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", ".gitignore", "pm.conf", ".pm/lessons.md"):
             self.assertTrue((root / f).is_file(), f)
         self.assertTrue((root / "projects").is_dir())
         self.assertIn("# demo", (root / "AGENTS.md").read_text())
@@ -289,6 +290,54 @@ class InitTest(unittest.TestCase):
         self.assertEqual(
             (root / ".gitignore").read_text(), "node_modules/\nraw/\n.gitlock\npm.local.conf\n"
         )
+
+
+class DevTest(unittest.TestCase):
+    """pm dev, run from a copy of the plugin laid out as each install method leaves it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.env = {**os.environ, "XDG_CONFIG_HOME": str(self.tmp / "config")}
+
+    def dev(self, plugin, git_root=None, *args):
+        if not (plugin / "scripts" / "pm").exists():
+            (plugin / "scripts").mkdir(parents=True)
+            shutil.copy(PM, plugin / "scripts" / "pm")
+        if git_root is not None:
+            subprocess.run(GIT + ["init", "-q"], cwd=git_root, check=True)
+        result = subprocess.run(
+            [sys.executable, str(plugin / "scripts" / "pm"), "dev", *args],
+            capture_output=True, text=True, env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_checkout(self):
+        plugin = self.tmp / "agentic-project-manager"
+        self.assertTrue(self.dev(plugin, git_root=plugin).startswith("development:"))
+
+    def test_not_a_checkout(self):
+        self.assertTrue(self.dev(self.tmp / "pm").startswith("release:"))
+
+    def test_plugin_cache(self):
+        plugin = self.tmp / "plugins" / "cache" / "market" / "pm" / "0.1.0"
+        self.assertTrue(self.dev(plugin, git_root=plugin).startswith("release:"))
+
+    def test_subdirectory_of_a_checkout(self):
+        plugin = self.tmp / "monorepo" / "pm"
+        plugin.mkdir(parents=True)
+        self.assertTrue(self.dev(plugin, git_root=plugin.parent).startswith("unsure:"))
+
+    def test_recorded_answer(self):
+        plugin = self.tmp / "monorepo" / "pm"
+        plugin.mkdir(parents=True)
+        self.dev(plugin, plugin.parent, "--record", "yes")
+        self.assertTrue((self.tmp / "config" / "agentic-project-manager" / "config").is_file())
+        self.assertTrue(self.dev(plugin).startswith("development:"))
+        self.dev(plugin, None, "--record", "no")
+        self.assertTrue(self.dev(plugin).startswith("release:"))
 
 
 if __name__ == "__main__":

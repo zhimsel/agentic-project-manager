@@ -48,6 +48,7 @@ reference/           optional shared reference (inventories, query recipes)
 .pm/
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
+  self-review-log.md    the self-review skill's run log
   templates/            optional overrides of the plugin's templates
 .gitignore           raw/, .gitlock, pm.local.conf
 ```
@@ -85,11 +86,13 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
+[worktrees]
+	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
 	push = ask                 ; ask | always | never: pushes to the default branch
-	worktrees = {root}/{name}.{branch}
+	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | note | off, for gradual adoption
 	level = error
 	max = 15
@@ -121,7 +124,9 @@ Each subproject README gets a `## Branches` table; row order is landing order:
 | infra    | claude-module | main         | main         | open  |
 ```
 
-Worktree paths come from `repos[].worktrees` and `root`, so nothing machine-specific is committed.
+Worktree paths come from `worktrees.path` (or a repo's own `worktrees`) and `root`, so nothing machine-specific is committed.
+Placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo) and `{branch}`.
+Each project picks its layout: worktrees beside the clones (`{root}/{name}.{branch}`, the default) or gathered inside the meta (`{meta}/repos/{name}.{branch}`, gitignored there).
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
 `pm check --facts` reads all tables and flags: missing worktrees (on this machine), branches gone from the remote while still `open`, unpushed commits, branches far behind their base, open branches of a `done` subproject, and branches in the repos that no subproject claims.
 
@@ -174,6 +179,7 @@ Commands, all read-only unless noted:
 | `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                  |
 | `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project.                                                         |
+| `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                              |
 | `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
 
 ## Skills
@@ -186,7 +192,7 @@ Invoked as `/pm:<name>`. Ported from the existing system, generalized:
 | `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
 | `handoff`     | handoff     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
 | `prune`       | prune       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
-| `review`      | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
+| `self-review` | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
 | `refresh`     | refresh     | Catch a running session up on rules and meta that changed since it started.                   |
 | `init`        | new         | Create a project: interview, skeleton, config, first commit.                                  |
 | `adopt`       | new         | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |
@@ -198,7 +204,10 @@ Per-skill changelogs go: they cost tokens on every load, and git log holds the h
 
 When a skill proves wrong in a session:
 
-- **Generic lesson, plugin loaded from a writable checkout** (development mode): edit the skill there, commit separately.
+- **Generic lesson, development mode** (the plugin runs from a writable git checkout): edit the skill there, commit separately.
+  `pm dev` detects it per machine, with nothing to configure: agent tools load a plugin under development in place (Claude Code's `--plugin-dir`, or a marketplace added from a local path) and copy release installs into a plugin cache.
+  When it can't tell (a checkout's subdirectory, a read-only checkout), the session asks the user and records the answer with `pm dev --record`, so later sessions don't ask again.
+  The answer goes in a user-level `~/.config/agentic-project-manager/config` (`$XDG_CONFIG_HOME`), keyed by the plugin's path: like the detection, it's per machine, not per project.
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
 

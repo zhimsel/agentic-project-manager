@@ -1,0 +1,61 @@
+---
+name: project
+description: Start, checkpoint, hand off or close work on one subproject of a pm project - check the meta files, load only that subproject's context, report and wait for a go-ahead, keep its README and the STATUS.md row current while working, and leave a snapshot at the end. Use at the start of any session working on a subproject (/pm:project <name>), when the user says "wrap up", "checkpoint" or "handoff" in one, when creating a new subproject, or when one is finished and should be closed.
+---
+
+# project
+
+Usage: `/pm:project <name>`.
+Run from the meta repo's root (the directory with `pm.conf`); paths below are relative to it.
+The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
+Read `.pm/overlays/project.md` first if it exists: the project's additions win over this file.
+
+## Start
+
+1. `git pull --ff-only` (if it can't fast-forward, stop and ask), then `pm check`.
+   Fix mechanical issues right away (a status mismatch, a missing section, a link to a renamed file) and commit them as `project: fix <what>`; if the right fix is ambiguous, ask.
+   Other sessions or people may share this checkout: leave their uncommitted changes alone, and commit only your own paths.
+2. Resolve `<name>` against the directories in `projects/`: a prefix, a substring, a typo, or a topic is enough.
+   One clear match: say which and go on.
+   Several or none: ask the user, offering the best matches (active ones in `STATUS.md` first); no name given: offer the in-progress ones.
+3. Read `STATUS.md` and `projects/<name>/README.md`; read other files only when the task needs them.
+   For each repo the subproject touches, read its own `AGENTS.md` or the tool's instructions file, since sessions start in the meta and don't load them.
+   New subproject: copy `.pm/templates/subproject/README.md` if it exists, else `${CLAUDE_PLUGIN_ROOT}/templates/subproject/README.md`, to `projects/<name>/README.md`; replace every `<...>` placeholder; add its `STATUS.md` row (an `idea` goes in "Ideas"); confirm the scope with the user.
+4. Report in at most 5 lines: the status, the handoff snapshot, and the proposed next step.
+   **Wait for the go-ahead** (core rules, "Pacing").
+
+## While working
+
+- Delegate mechanical collection and distillation to a cheap model, design and decisions to a strong one; check a distillation's values against the raw source before presenting them.
+- At each completed task, tick it in the README (one line; the details stay in git) and commit.
+- Record decisions as they're made, each with its reason: local ones in the README's `## Decisions`, cross-cutting ones in `DECISIONS.md` (a `###` entry under its short name, plus an index line).
+  A decision that changes is edited in place.
+- Code goes on a branch in a worktree at the path `pm.conf` sets (`worktrees.path`, or the repo's own `repo.<name>.worktrees`; `{root}` is `local.root` in `pm.local.conf`, `{meta}` the meta repo's root); work there by absolute path.
+  A worktree inside the meta must be gitignored there.
+- External docs (`features.externalDocs` in `pm.conf`): never edit them from here; list proposed changes under the README's `## Doc updates` (add the section if missing) for the coordinator.
+
+## Checkpoint
+
+On "wrap up", a finished milestone, or a long context; the `handoff` skill runs these steps before a compaction.
+
+1. `git pull --ff-only`, so two people's checkpoints don't conflict.
+2. Update the README: tasks, decisions, doc updates, and `## Handoff notes`.
+   **Rewrite** the handoff as a snapshot (state, next, waiting on, branches, gotchas; about 10 lines); don't append a dated block.
+   Rewriting replaces all of it: carry over what still holds (access paths, keys' fingerprints, gotchas), or move lasting facts into Decisions, Tasks or a topic file first.
+3. Update the `STATUS.md` row (one line of state plus the next step) and "Waiting on" (`- <name>: <handle>: <what>`, matching the README's `**Waiting on:**` line); set "Last updated" to today.
+   Small items with no subproject home go in `TODO.md`; delete finished ones there.
+4. Promote anything the session saved to the tool's memory into the meta (`AGENTS.md`, an overlay, the README), then delete the memory.
+5. Run `pm check` until it prints `check: OK`.
+6. Commit in atomic groups (one subproject's update per commit), and push as `meta.push` allows.
+7. Self-improve: if this skill or `pm check` proved wrong, missing or a source of friction this session, or the user corrected how the work was done, fix it as the core rules say ("Skills improve themselves").
+
+## Closing
+
+A finished subproject is compacted, not deleted: other files and code comments link into it, and git holds its history.
+
+1. Find links into it (`grep -rn 'projects/<name>/'` in the meta and the repos it touched).
+2. Move each open item to its new home (another README, `TODO.md`), and each lasting gotcha or runbook into the code repo's docs, beside the code.
+3. Rewrite the README as a closure record: `**Status:** done (closed <date>)`, `## Outcome` (what exists, where its config and runbooks live), `## Decisions` (one line each, with the reason), `## Where the leftovers went`, `## Handoff notes` ("Closed; nothing in progress"), and `## Doc updates` if any are pending.
+4. Keep topic files that are linked or still useful; delete finished raw work.
+5. Make the `STATUS.md` row one line; run `pm check`.
+6. Tag the closing commit `milestone/<name>` with a two- or three-line summary of what exists now; tags stay local unless the project's `AGENTS.md` says to push them.
