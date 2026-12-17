@@ -1,0 +1,40 @@
+# Checks a `type:release` PR before it merges. The version-sync check between CHANGELOG.md and
+# plugin.json runs on every PR, in the unit tests; this adds what only matters for a release.
+name: "Release: validate PR"
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+      - edited
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Release / Validate
+    # A job skipped by its own `if` counts as passing for a required check.
+    if: contains(github.event.pull_request.labels.*.name, 'type:release')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate CHANGELOG.md and the manifests
+        run: python3 .github/scripts/changelog.py check --repo-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+      - name: Validate the new version
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          version=$(python3 .github/scripts/changelog.py version)
+          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" >/dev/null; then
+            echo "::error file=CHANGELOG.md::Version ${version} has already been tagged!"
+            exit 1
+          fi
+          if ! [[ "${PR_TITLE}" =~ ^Release.*"${version}" ]]; then
+            echo "::error::PR title must start with 'Release' and include the new version (${version})."
+            exit 1
+          fi
