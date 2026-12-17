@@ -62,7 +62,7 @@ Two modes, set in `pm.conf`:
 
 - `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
   Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
-  Until then the subproject skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
+  Until then the `project` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
 - `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
   Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
 
@@ -181,7 +181,7 @@ Invoked as `/pm:<name>`. Ported from the existing system, generalized:
 
 | Skill | From | Job |
 | --- | --- | --- |
-| `subproject` | subproject | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject. |
+| `project` | subproject | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject. |
 | `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled. |
 | `handoff` | handoff | Before a compact or clear: checkpoint, nothing left only in context, then say which fits. |
 | `prune` | prune | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
@@ -218,7 +218,8 @@ More rules move from prose into hooks or checks as they prove necessary, not up 
 Kept to about 3 KB, since every session pays for them:
 
 - Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
-- Sessions: start with `/pm:subproject <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
+- Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
+- Inside the meta, "project" and "subproject" mean the same thing (one workstream with its own README) unless the whole project is meant.
 - Files hold current state, git holds history: snapshot handoffs, one-line dashboard rows, one-line done tasks.
 - Cite names, branches, files and tags, not (only) bare IDs or short hashes.
 - No requester or date notes in prose; git has who and when.
