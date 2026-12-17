@@ -1,9 +1,11 @@
-name: test
+name: Tests
 
 on:
   push:
     branches: [main]
+  # Not on edits to the description or labels: those don't change the code.
   pull_request:
+    types: [opened, synchronize]
 
 permissions:
   contents: read
