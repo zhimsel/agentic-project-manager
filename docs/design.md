@@ -48,7 +48,7 @@ reference/           optional shared reference (inventories, query recipes)
 .pm/
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
-  review-log.md         the review skill's run log
+  self-review-log.md    the self-review skill's run log
   templates/            optional overrides of the plugin's templates
 .gitignore           raw/, .gitlock, pm.local.conf
 ```
@@ -188,7 +188,7 @@ Invoked as `/pm:<name>`. Ported from the existing system, generalized:
 | `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
 | `handoff`     | handoff     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
 | `prune`       | prune       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
-| `review`      | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
+| `self-review` | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
 | `refresh`     | refresh     | Catch a running session up on rules and meta that changed since it started.                   |
 | `init`        | new         | Create a project: interview, skeleton, config, first commit.                                  |
 | `adopt`       | new         | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |

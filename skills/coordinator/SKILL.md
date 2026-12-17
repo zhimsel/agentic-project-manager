@@ -27,7 +27,7 @@ It doesn't do subproject work: that runs in its own session (`/pm:project <name>
    - dated items, sorted by date;
    - what waits on each person (`local.me` first);
    - pending doc updates and open lessons;
-   - 3–4 suggested next steps, in order (include `/pm:review` if `.pm/review-log.md`'s last entry is over two weeks old, or there is none).
+   - 3–4 suggested next steps, in order (include `/pm:self-review` if `.pm/self-review-log.md`'s last entry is over two weeks old, or there is none).
 
    **Wait for the go-ahead.**
 
