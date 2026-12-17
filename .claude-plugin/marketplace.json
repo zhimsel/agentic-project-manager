@@ -1,0 +1,11 @@
+{
+  "name": "agentic-project-manager",
+  "owner": { "name": "Zach Himsel" },
+  "plugins": [
+    {
+      "name": "pm",
+      "source": "./",
+      "description": "Project management for large, agent-assisted projects that span several repos and branches."
+    }
+  ]
+}

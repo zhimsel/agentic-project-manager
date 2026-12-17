@@ -1,0 +1,8 @@
+{
+  "name": "pm",
+  "version": "0.1.0",
+  "description": "Project management for large, agent-assisted projects that span several repos and branches.",
+  "author": { "name": "Zach Himsel" },
+  "repository": "https://github.com/zhimsel/agentic-project-manager",
+  "license": "MIT"
+}
