@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  python:
+    name: Python tests
     strategy:
       fail-fast: false
       matrix:
