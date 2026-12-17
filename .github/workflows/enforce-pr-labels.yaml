@@ -14,7 +14,7 @@ permissions: {}
 
 jobs:
   required-labels:
-    name: Required
+    name: Required Labels
     runs-on: ubuntu-latest
     steps:
       - name: Require a type label
