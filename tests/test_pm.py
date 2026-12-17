@@ -231,7 +231,7 @@ class InitTest(unittest.TestCase):
         root = self.tmp / "meta"
         result = self.init(str(root), "--name", "demo", "--person", "alex", "--person-name", "Alex")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for f in ("AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", ".gitignore", "pm.conf"):
+        for f in ("AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", ".gitignore", "pm.conf", ".pm/lessons.md"):
             self.assertTrue((root / f).is_file(), f)
         self.assertTrue((root / "projects").is_dir())
         self.assertIn("# demo", (root / "AGENTS.md").read_text())
