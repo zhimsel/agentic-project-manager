@@ -16,12 +16,12 @@ What this project is, who works on it, and what "done" looks like.
 
 ## Where to look
 
-| File                         | Purpose                                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| [STATUS.md](STATUS.md)       | Dashboard: every subproject's status, what's next, who waits on what.            |
-| [DECISIONS.md](DECISIONS.md) | Cross-cutting decisions (append-only); local ones live in a subproject's README. |
-| [TODO.md](TODO.md)           | Small items with no subproject home; delete what's done.                         |
-| [projects/](projects/)       | One directory per subproject; its `README.md` is self-contained.                 |
+| File                         | Purpose                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| [STATUS.md](STATUS.md)       | Dashboard: every subproject's status, what's next, who waits on what.               |
+| [DECISIONS.md](DECISIONS.md) | Cross-cutting decisions, edited in place; local ones live in a subproject's README. |
+| [TODO.md](TODO.md)           | Small items with no subproject home; delete what's done.                            |
+| [projects/](projects/)       | One directory per subproject; its `README.md` is self-contained.                    |
 
 ## Conventions
 

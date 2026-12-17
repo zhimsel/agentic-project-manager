@@ -39,7 +39,7 @@ What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 pm.conf              project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 STATUS.md            dashboard
-DECISIONS.md         cross-cutting decisions, append-only
+DECISIONS.md         cross-cutting decisions, kept current
 TODO.md              small items with no subproject home
 projects/
   <name>/README.md   one per subproject, from the template
@@ -129,7 +129,8 @@ It replaces prose "Branches:" lines and a central repos inventory, and lives whe
 
 **[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
 A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
-A check enforces unique names, an index matching the entries, and `Superseded by` markers that resolve.
+A check enforces unique names and an index matching the entries.
+A decision that changes is edited in place, not superseded by a new entry: git keeps the history, and an append-only file bloats.
 
 ## Plugin repo layout
 
