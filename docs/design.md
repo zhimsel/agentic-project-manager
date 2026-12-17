@@ -35,7 +35,7 @@ What held up there, and is kept:
 
 What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 
-```
+```text
 pm.conf              project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 STATUS.md            dashboard
@@ -114,7 +114,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 
 Each subproject README gets a `## Branches` table; row order is landing order:
 
-```
+```text
 | Repo     | Branch        | Base         | Lands in     | State |
 | -------- | ------------- | ------------ | ------------ | ----- |
 | dotfiles | claude-module | nix-refactor | nix-refactor | open  |
@@ -134,7 +134,7 @@ A decision that changes is edited in place, not superseded by a new entry: git k
 
 ## Plugin repo layout
 
-```
+```text
 .claude-plugin/
   plugin.json
   marketplace.json         this repo is its own marketplace

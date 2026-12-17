@@ -12,7 +12,7 @@ Design: [docs/design.md](docs/design.md).
 
 ## Markdown
 
-- Align table columns (the `|`s) in the source: tables are read raw in editors and diffs, not just rendered.
+- `markdownlint` enforces the style ([`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml) says why each setting differs from the defaults), for example aligned tables: they're read raw in editors and diffs, not just rendered.
 
 ## Testing
 
