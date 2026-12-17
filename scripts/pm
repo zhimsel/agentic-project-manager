@@ -566,8 +566,13 @@ def cmd_init(args):
 LAYOUT = ("pm.conf", "AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", "projects/", "reference/", ".pm/")
 # Decisions cited by number (D27, ADR-3) rather than by name.
 NUMBERED_DECISION = re.compile(r"#+\s+\[?[A-Z]{1,4}-?\d+\b")
-# A subproject's branches as a prose line, before the `## Branches` table.
-BRANCH_PROSE = re.compile(r"\s*(- )?\*\*Branch(es)?:\*\*")
+# Lines in an older shape than pm's, each with what adopt makes of them.
+OLD_SHAPES = (
+    (re.compile(r"\s*(- )?\*\*Branch(es)?:\*\*"), "list branches in prose, for `## Branches` tables"),
+    # pm keeps README and STATUS.md in step only through a bare `**Waiting on:**` line.
+    (re.compile(r"\s*(- )?\*\*Waiting on \S[^*]*:\*\*"),
+     "have a `**Waiting on <someone>:**` line, for `**Waiting on:**` (one ask per STATUS.md line)"),
+)
 SURVEY_EXAMPLES = 3
 
 
@@ -634,11 +639,12 @@ def cmd_adopt(args):
     if numbered:
         out.append(f"- `DECISIONS.md`: {len(numbered)} numbered decision(s), to rename by short name "
                    f"and cite by name (e.g. `{numbered[0].strip()}`).")
-    prose = [f for f in markdown_files(root) if any(BRANCH_PROSE.match(l) for l in read_lines(f))]
-    if prose:
-        names = ", ".join(f"`{f.relative_to(root)}`" for f in prose[:SURVEY_EXAMPLES])
-        out.append(f"- {len(prose)} file(s) list branches in prose, for `## Branches` tables: {names}"
-                   + (", ..." if len(prose) > SURVEY_EXAMPLES else ""))
+    files = markdown_files(root)
+    for pattern, what in OLD_SHAPES:
+        hits = [f for f in files if any(pattern.match(l) for l in read_lines(f))]
+        if hits:
+            names = ", ".join(f"`{f.relative_to(root)}`" for f in hits[:SURVEY_EXAMPLES])
+            out.append(f"- {len(hits)} file(s) {what}: {names}" + (", ..." if len(hits) > SURVEY_EXAMPLES else ""))
 
     # The checks as they'd run once adopted, at the default levels unless a pm.conf sets them.
     report = Report(read_config(root), echo=False)

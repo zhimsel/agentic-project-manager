@@ -30,22 +30,28 @@ Record the answers in the plan's `## Answers`.
 
 Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `## Steps`:
 
-- **Rules:** the instructions file's project rules become `AGENTS.md` (or are imported by it); drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers; one domain's procedure goes to that skill's overlay or a subproject README; machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
+- **Rules:** the instructions file's project rules become `AGENTS.md` (or are imported by it); drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`; one domain's procedure goes to that skill's overlay or a subproject README; machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
 - **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `project`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
-  Domain skills stay. Skill changelogs and run logs are dropped (git keeps them).
-- **Checks and hooks:** a check script gives way to `pm check`; list each check it has that pm lacks under `## Dropped`, and keep the script for those, or record a lesson upstream (core rules, "Skills improve themselves").
+  Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
+  Rewrite every invocation of an old skill in the meta (`/<old name>`) to the pm skill that replaces it.
+  Skill changelogs are dropped (git keeps them); a review skill's last run date goes to `.pm/self-review-log.md`.
+- **Checks and hooks:** a check script gives way to `pm check`; map each of its checks by name to the `pm check` check that covers it, or list it under `## Dropped`, and keep the script for those, or record a lesson upstream (core rules, "Skills improve themselves").
   Hooks that duplicate the plugin's (session start, pre-compact, git lock) are removed.
 - **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name.
   Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
   A superseded decision is folded into the one that replaced it.
+  Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
 - **Subprojects:** each workstream becomes `projects/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
   A local subproject template becomes `.pm/templates/subproject/README.md`.
-- **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <subproject>: <handle>: <what>`.
+- **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <subproject>: <handle>: <what>`, one ask per line.
+  A README's `**Waiting on <someone>:**` line becomes `**Waiting on:**`; READMEs and `STATUS.md` change in one commit, since the `waitingOn` check compares them.
 - **Reference:** shared reference moves to `reference/` only if nothing outside the meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
 - **Memory:** promoted into the meta, then deleted once the conversion lands.
 - **Checks still failing:** set to `level = note` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
+  The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
+- **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.
 
-Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are); (2) the plan, moved from scratch into `<dir>/.pm/adopt-plan.md` (delete the scratch copy); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`; (4) rules; (5) skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO; (8) reference, memory and external docs; (9) delete the plan.
+Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are); (2) the plan, moved from scratch into `<dir>/.pm/adopt-plan.md` (delete the scratch copy); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds; (4) rules; (5) the plugin enabled and a fresh session shown to load its skills, then skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO, together; (8) reference, memory and external docs; (9) delete the plan.
 
 ## 4. Go-ahead
 

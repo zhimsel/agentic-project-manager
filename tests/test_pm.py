@@ -418,7 +418,7 @@ class AdoptSurveyTest(unittest.TestCase):
             "CLAUDE.md": "# Rules\n",
             "STATUS.md": "# Status\n",
             "DECISIONS.md": "# Decisions\n\n### D1: Meta lives apart (2026-01-02)\n\n### D2: Deploy from main\n",
-            "projects/web/README.md": "# web\n\n- **Branches:** `feature` in code\n",
+            "projects/web/README.md": "# web\n\n**Waiting on Alex:** a review\n\n- **Branches:** `feature` in code\n",
             ".agent/skills/subproject/SKILL.md": "---\nname: subproject\n---\n",
             ".agent/skills/handoff/SKILL.md": "---\nname: handoff\n---\n",
         }
@@ -448,6 +448,7 @@ class AdoptSurveyTest(unittest.TestCase):
         out = self.survey()
         self.assertIn("2 numbered decision(s)", out)
         self.assertIn("1 file(s) list branches in prose", out)
+        self.assertIn("1 file(s) have a `**Waiting on <someone>:**` line", out)
 
     def test_checks_as_adopted(self):
         out = self.survey()
