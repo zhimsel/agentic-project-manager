@@ -1,0 +1,72 @@
+---
+name: adopt
+description: Convert an existing project (its own status, decision, notes or rules files, skills and check scripts) into a pm project - survey it read-only, record a mapping and step plan outside the project, get the user's go-ahead, then convert it one approved commit at a time until pm check is clean. Resumes from that plan in a later session. Use when the user wants to bring an existing project under pm, convert ad-hoc project notes or a home-grown project system, or types /pm:adopt. For a project with no meta yet, use /pm:init.
+---
+
+# adopt
+
+Converts an existing project into a pm project (the layout `pm init` creates).
+The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below); `<dir>` is the project's meta directory.
+
+**Read-only until approved.** Before the go-ahead, nothing in `<dir>` changes: the plan lives outside it, at the path `pm adopt --plan <dir>` prints (the scratch plan).
+Never write, stage or commit anything in `<dir>` (the old state, the plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
+
+## 1. Resume or survey
+
+- If `<dir>/.pm/adopt-plan.md` exists (the plan after approval), or else the scratch plan, resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
+  Its `## Steps` checklist says where to continue; an unticked step whose commit exists in `git log` was done but not ticked.
+- Otherwise run `pm adopt --survey <dir>`: git state, the layout's gaps, the project's own skills, numbered decisions, branches listed in prose, and every check as it would run once adopted.
+  Then read what it points at, delegating bulk reading to a cheap model: the instructions files, the dashboard and decision files, a few subproject READMEs (and any long running logs), the project's skills, check scripts and hooks in the tool's project config, and the tool's memory for this directory.
+  Find every repo, branch and worktree the project touches.
+- Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to the scratch plan (create its directory), paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
+  Update the plan as each later section is settled, so a session that stops can resume from it.
+
+## 2. Interview
+
+Ask, one question at a time, only what the survey didn't settle, offering the survey's answer as the recommendation: the questions in `${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md` ("Interview"): name, owner, meta mode (a linked worktree of a code repo suggests `branch`), repos, external docs.
+Record the answers in the plan's `## Answers`.
+
+## 3. Mapping and steps
+
+Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `## Steps`:
+
+- **Rules:** the instructions file's project rules become `AGENTS.md` (or are imported by it); drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`; one domain's procedure goes to that skill's overlay or a subproject README; machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
+- **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `project`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
+  Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
+  Rewrite every invocation of an old skill in the meta (`/<old name>`) to the pm skill that replaces it.
+  Skill changelogs are dropped (git keeps them); a review skill's last run date goes to `.pm/self-review-log.md`.
+- **Checks and hooks:** a check script gives way to `pm check`; map each of its checks by name to the `pm check` check that covers it, or list it under `## Dropped`, and keep the script for those, or record a lesson upstream (core rules, "Skills improve themselves").
+  Hooks that duplicate the plugin's (session start, pre-compact, git lock) are removed.
+- **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name.
+  Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
+  A superseded decision is folded into the one that replaced it.
+  Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
+- **Subprojects:** each workstream becomes `projects/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
+  A local subproject template becomes `.pm/templates/subproject/README.md`.
+- **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <subproject>: <handle>: <what>`, one ask per line.
+  A README's `**Waiting on <someone>:**` line becomes `**Waiting on:**`; READMEs and `STATUS.md` change in one commit, since the `waitingOn` check compares them.
+- **Reference:** shared reference moves to `reference/` only if nothing outside the meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
+- **Memory:** promoted into the meta, then deleted once the conversion lands.
+- **Checks still failing:** set to `level = note` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
+  The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
+- **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.
+
+Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are); (2) the plan, moved from scratch into `<dir>/.pm/adopt-plan.md` (delete the scratch copy); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds; (4) rules; (5) the plugin enabled and a fresh session shown to load its skills, then skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO, together; (8) reference, memory and external docs; (9) delete the plan.
+
+## 4. Go-ahead
+
+Show the user the plan's mapping, what's dropped, and the steps.
+Ask for the go-ahead; record who gave it and when in "Approved".
+Changes they ask for go into the plan first.
+
+## 5. Convert
+
+For each step: make the change, run `pm check <dir>` (steps 3 on) and fix what that step owns, show the diff summary, and commit only after the user's OK, ticking the step in the plan in the same commit.
+Push only if the user asks, or as `meta.push` allows once `pm.conf` exists.
+
+## 6. Finish
+
+1. `pm check --facts <dir>` prints `check: OK`, with relaxed checks listed as tasks.
+2. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
+3. Report: what changed, what was dropped, and what's left to tighten.
+4. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").

@@ -407,6 +407,90 @@ class BranchesTest(ProjectTest):
         self.assertIssue("branches", "state 'wip'")
 
 
+class AdoptSurveyTest(unittest.TestCase):
+    """An existing, pre-pm project: home-grown files the survey should map."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "old"
+        files = {
+            "CLAUDE.md": "# Rules\n",
+            "STATUS.md": "# Status\n",
+            "DECISIONS.md": "# Decisions\n\n### D1: Meta lives apart (2026-01-02)\n\n### D2: Deploy from main\n",
+            "projects/web/README.md": "# web\n\n**Waiting on Alex:** a review\n\n- **Branches:** `feature` in code\n",
+            ".agent/skills/subproject/SKILL.md": "---\nname: subproject\n---\n",
+            ".agent/skills/handoff/SKILL.md": "---\nname: handoff\n---\n",
+        }
+        for rel, text in files.items():
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text(text, encoding="utf-8")
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "old"]):
+            subprocess.run(GIT + args, cwd=self.root, check=True)
+
+    def survey(self):
+        result = pm("adopt", "--survey", str(self.root), cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_layout(self):
+        out = self.survey()
+        self.assertIn("- `STATUS.md`: present", out)
+        self.assertIn("- `pm.conf`: missing", out)
+        self.assertIn("Not in pm's layout: `.agent/`, `CLAUDE.md`", out)
+
+    def test_skills(self):
+        out = self.survey()
+        self.assertIn("- `.agent/skills/handoff` (pm has a skill of this name)", out)
+        self.assertIn("- `.agent/skills/subproject`\n", out)
+
+    def test_content(self):
+        out = self.survey()
+        self.assertIn("2 numbered decision(s)", out)
+        self.assertIn("1 file(s) list branches in prose", out)
+        self.assertIn("1 file(s) have a `**Waiting on <someone>:**` line", out)
+
+    def test_checks_as_adopted(self):
+        out = self.survey()
+        self.assertIn("- `statusLine` (error): 1", out)
+        self.assertIn("projects/web/README.md: missing '**Status:**' line", out)
+
+    def test_git(self):
+        self.assertIn("upstream `none`", self.survey())
+        (self.root / "notes.md").write_text("new\n")
+        self.assertIn("1 uncommitted path(s)", self.survey())
+
+    def test_linked_worktree(self):
+        subprocess.run(GIT + ["branch", "meta"], cwd=self.root, check=True)
+        wt = self.root.parent / "old.meta"
+        subprocess.run(GIT + ["worktree", "add", "-q", str(wt), "meta"], cwd=self.root, check=True)
+        result = pm("adopt", "--survey", str(wt), cwd=wt)
+        self.assertIn("likely meta mode `branch`", result.stdout)
+
+    def test_read_only(self):
+        self.survey()
+        status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.root,
+                                capture_output=True, text=True).stdout
+        self.assertEqual(status, "")
+
+    def test_plan_outside_project(self):
+        env = {**os.environ, "XDG_STATE_HOME": str(self.root.parent / "state")}
+        result = subprocess.run([sys.executable, str(PM), "adopt", "--plan", str(self.root)],
+                                capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = Path(result.stdout.strip())
+        self.assertEqual(plan.parent, self.root.parent / "state" / "agentic-project-manager" / "adopt")
+        self.assertTrue(plan.name.startswith("old-"))
+        self.assertFalse(plan.exists())
+
+    def test_init_keep_existing(self):
+        result = pm("init", str(self.root), "--keep-existing", cwd=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "STATUS.md").read_text(), "# Status\n")
+        self.assertTrue((self.root / "AGENTS.md").is_file())
+        self.assertTrue((self.root / "pm.conf").is_file())
+
+
 class FactsTest(ProjectTest):
     """The fixture with its `code` repo: a clone with a remote, and alpha's branch in a worktree."""
 

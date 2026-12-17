@@ -13,4 +13,6 @@ The pm skills and rules use generic terms; in Claude Code they mean:
 | the plugin root                 | `${CLAUDE_PLUGIN_ROOT}`                                                                                                 |
 | memory                          | auto-memory (`~/.claude/projects/<cwd, slashes as dashes>/memory/`): an inbox only; promote it to files, then delete it |
 | switch the session's directory  | the `EnterWorktree` tool: don't use it in a pm session                                                                  |
+| the tool's project config       | `.claude/` in the project: `skills/`, `commands/`, hooks in `settings.json`                                             |
+| the tool's plugin settings      | `enabledPlugins`, `extraKnownMarketplaces` in `.claude/settings.json`; `--plugin-dir` for one session                   |
 | the tool's instructions file    | `CLAUDE.md` (current Claude Code also loads `AGENTS.md`)                                                                |

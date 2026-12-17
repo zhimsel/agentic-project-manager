@@ -1,6 +1,6 @@
 ---
 name: init
-description: Create a new pm project - interview the user, create the meta skeleton (pm.conf, AGENTS.md, STATUS.md, DECISIONS.md, TODO.md), commit it, and set up the first subproject. Use when the user wants to start managing a project with pm, set up project meta for a multi-repo effort, or types /pm:init. Not for a project that already keeps its own status or decision files (converting one is the adopt skill's job, not built yet).
+description: Create a new pm project - interview the user, create the meta skeleton (pm.conf, AGENTS.md, STATUS.md, DECISIONS.md, TODO.md), commit it, and set up the first subproject. Use when the user wants to start managing a project with pm, set up project meta for a multi-repo effort, or types /pm:init. Not for a project that already keeps its own status or decision files (that's /pm:adopt).
 ---
 
 # init
@@ -21,7 +21,7 @@ Ask the user, one question at a time, offering a recommended answer where there 
    If yes, ask where they live and how they're edited.
 7. **Goals:** what the project is for and what "done" looks like, in a few lines.
 
-If the directory already holds project files (`STATUS.md`, `DECISIONS.md`, `AGENTS.md` or similar), stop: that's a conversion, which the adopt skill will do (not built yet).
+If the directory already holds project files (`STATUS.md`, `DECISIONS.md`, `AGENTS.md` or similar), stop: that's a conversion, for the `adopt` skill (`/pm:adopt`).
 
 ## 2. Create
 
