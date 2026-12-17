@@ -86,11 +86,13 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
+[worktrees]
+	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
 	push = ask                 ; ask | always | never: pushes to the default branch
-	worktrees = {root}/{name}.{branch}
+	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | note | off, for gradual adoption
 	level = error
 	max = 15
@@ -122,7 +124,9 @@ Each subproject README gets a `## Branches` table; row order is landing order:
 | infra    | claude-module | main         | main         | open  |
 ```
 
-Worktree paths come from `repos[].worktrees` and `root`, so nothing machine-specific is committed.
+Worktree paths come from `worktrees.path` (or a repo's own `worktrees`) and `root`, so nothing machine-specific is committed.
+Placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo) and `{branch}`.
+Each project picks its layout: worktrees beside the clones (`{root}/{name}.{branch}`, the default) or gathered inside the meta (`{meta}/repos/{name}.{branch}`, gitignored there).
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
 `pm check --facts` reads all tables and flags: missing worktrees (on this machine), branches gone from the remote while still `open`, unpushed commits, branches far behind their base, open branches of a `done` subproject, and branches in the repos that no subproject claims.
 

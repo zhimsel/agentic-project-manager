@@ -30,7 +30,8 @@ Read `.pm/overlays/project.md` first if it exists: the project's additions win o
 - At each completed task, tick it in the README (one line; the details stay in git) and commit.
 - Record decisions as they're made, each with its reason: local ones in the README's `## Decisions`, cross-cutting ones in `DECISIONS.md` (a `###` entry under its short name, plus an index line).
   A decision that changes is edited in place.
-- Code goes on a branch in a worktree beside the repo's clone (`repo.<name>.worktrees` in `pm.conf`, `local.root` in `pm.local.conf`); work there by absolute path.
+- Code goes on a branch in a worktree at the path `pm.conf` sets (`worktrees.path`, or the repo's own `repo.<name>.worktrees`; `{root}` is `local.root` in `pm.local.conf`, `{meta}` the meta repo's root); work there by absolute path.
+  A worktree inside the meta must be gitignored there.
 - External docs (`features.externalDocs` in `pm.conf`): never edit them from here; list proposed changes under the README's `## Doc updates` (add the section if missing) for the coordinator.
 
 ## Checkpoint

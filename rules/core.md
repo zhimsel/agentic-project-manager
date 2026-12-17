@@ -31,7 +31,7 @@ These rules apply to every session in it; the project's own rules are in its `AG
 - Git lock: while a `.gitlock` file exists in a checkout's root, don't run git writes there; wait for it to go.
   Create one (`echo "<who>" > .gitlock`) before a rebase, a run of fast-forwards or several commits in a row, and remove it when done, even on failure; never remove one you didn't create.
 - Never rewrite history in a code repo unless asked; correct earlier commits with `fixup!`/`amend!` commits.
-- Code work goes on branches in worktrees beside the repo's clone (`repo.<name>.worktrees` in `pm.conf`); don't switch the session's own directory into one: that blocks edits to the meta.
+- Code work goes on branches in worktrees, at the path `pm.conf` sets (`worktrees.path`, or a repo's own `repo.<name>.worktrees`); don't switch the session's own directory into one: that blocks edits to the meta.
 
 ## Skills improve themselves
 
