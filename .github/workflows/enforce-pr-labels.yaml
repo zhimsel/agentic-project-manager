@@ -13,8 +13,8 @@ on:
 permissions: {}
 
 jobs:
-  release-labels:
-    name: Labels / Type
+  required-labels:
+    name: Required
     runs-on: ubuntu-latest
     steps:
       - name: Require a type label
