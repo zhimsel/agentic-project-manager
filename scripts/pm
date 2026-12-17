@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""pm: checks and setup for a pm project's meta files.
+
+Python 3.9+ standard library and git only (AGENTS.md, "Principles").
+"""
+
+import argparse
+import datetime
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = "pm.conf"
+LOCAL_CONFIG = "pm.local.conf"
+
+STATUSES = ("idea", "not started", "planning", "in progress", "blocked", "done")
+REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
+# A closed subproject is compacted to its outcome, so it keeps different sections.
+DONE_SECTIONS = ("## Outcome", "## Decisions", "## Handoff notes")
+
+# Every check can be set to error, note or off in pm.conf ([check "<name>"] level = ...),
+# so a project adopting pm can turn checks on gradually.
+CHECKS = {
+    "readme": {"level": "error"},
+    "statusLine": {"level": "error"},
+    "sections": {"level": "error"},
+    "handoffLines": {"level": "error", "max": 15},
+    "statusRow": {"level": "error"},
+    "statusNotes": {"level": "error", "max": 250},
+    "waitingOn": {"level": "error"},
+    "lastUpdated": {"level": "error"},
+    "todoDone": {"level": "error"},
+    "todoLines": {"level": "error", "max": 500},
+    "links": {"level": "error"},
+    "doneTasks": {"level": "note", "max": 2048},
+}
+
+
+def git(*args, cwd, check=True):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=check, capture_output=True, text=True
+    )
+
+
+def find_root(start):
+    path = Path(start).resolve()
+    for p in (path, *path.parents):
+        if (p / CONFIG).is_file():
+            return p
+    return None
+
+
+def read_config(root):
+    """Return {key: value} from pm.conf, then pm.local.conf on top.
+
+    Keys are as `git config --list` prints them: section and name lowercased,
+    subsection kept as written (check.handoffLines.max becomes check.handoffLines.max).
+    """
+    config = {}
+    for name in (CONFIG, LOCAL_CONFIG):
+        f = root / name
+        if not f.is_file():
+            continue
+        result = git("config", "-f", str(f), "--list", "-z", cwd=root, check=False)
+        if result.returncode != 0:
+            raise SystemExit(f"pm: can't read {name}: {result.stderr.strip()}")
+        out = result.stdout
+        for entry in filter(None, out.split("\0")):
+            key, _, value = entry.partition("\n")
+            config[key] = value
+    return config
+
+
+def check_setting(config, name, field):
+    # git lowercases the variable name but keeps the subsection's case.
+    value = config.get(f"check.{name}.{field.lower()}")
+    if value is None:
+        return CHECKS[name].get(field)
+    if field != "max":
+        return value
+    try:
+        return int(value)
+    except ValueError:
+        raise SystemExit(f"pm: {CONFIG}: check.{name}.max must be a number, not '{value}'")
+
+
+class Report:
+    def __init__(self, config):
+        self.config = config
+        self.errors = 0
+
+    def level(self, name):
+        level = check_setting(self.config, name, "level")
+        if level not in ("error", "note", "off"):
+            raise SystemExit(f"pm: {CONFIG}: check.{name}.level must be error, note or off")
+        return level
+
+    def max(self, name):
+        return check_setting(self.config, name, "max")
+
+    def on(self, name):
+        return self.level(name) != "off"
+
+    def __call__(self, name, message):
+        level = self.level(name)
+        if level == "off":
+            return
+        if level == "error":
+            self.errors += 1
+        print(f"{'ISSUE' if level == 'error' else 'NOTE'} [{name}]: {message}")
+
+
+def section(lines, heading):
+    """Lines under a `## ` heading, up to the next one."""
+    out, on = [], False
+    for line in lines:
+        if line.startswith("## "):
+            on = line.rstrip() == heading
+            continue
+        if on:
+            out.append(line)
+    return out
+
+
+def status_rows(status_lines):
+    """Project rows of STATUS.md's tables: {name: (status, notes)}.
+
+    Rows link the project's README in the first column; columns are
+    Project | Status | Depends on | Notes.
+    """
+    rows = {}
+    for line in status_lines:
+        m = re.match(r"\|\s*\[[^\]]*\]\(projects/([^/)]+)/README\.md\)", line)
+        if not m or m.group(1) in rows:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        rows[m.group(1)] = (
+            cells[1] if len(cells) > 1 else "",
+            cells[3] if len(cells) > 3 else "",
+        )
+    return rows
+
+
+def markdown_files(root):
+    try:
+        out = git("ls-files", "-co", "--exclude-standard", "*.md", cwd=root).stdout
+        files = [root / f for f in out.splitlines()]
+    except subprocess.CalledProcessError:  # not a git repo (yet)
+        files = sorted(root.rglob("*.md"))
+    # ls-files still lists tracked files deleted from the worktree.
+    return [f for f in files if f.is_file()]
+
+
+def read_lines(path):
+    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+
+
+def cmd_check(args):
+    root = find_root(args.path)
+    if root is None:
+        print(f"pm: no {CONFIG} in {Path(args.path).resolve()} or above", file=sys.stderr)
+        return 2
+    report = Report(read_config(root))
+    status_lines = read_lines(root / "STATUS.md")
+    rows = status_rows(status_lines)
+    waiting = section(status_lines, "## Waiting on")
+
+    projects = sorted(p for p in (root / "projects").glob("*/") if p.is_dir())
+    for project in projects:
+        name = project.name
+        readme = project / "README.md"
+        rel = readme.relative_to(root)
+        if not readme.is_file():
+            report("readme", f"projects/{name}/ has no README.md")
+            continue
+        lines = read_lines(readme)
+
+        status = next(
+            (l.split("**Status:**", 1)[1].strip() for l in lines if l.startswith("**Status:**")),
+            None,
+        )
+        keyword = next((s for s in STATUSES if status and status.startswith(s)), None)
+        if status is None:
+            report("statusLine", f"{rel}: missing '**Status:**' line")
+        elif keyword is None:
+            report("statusLine", f"{rel}: invalid status '{status}' (one of: {', '.join(STATUSES)})")
+
+        closed = bool(status and status.startswith("done (closed"))
+        for heading in DONE_SECTIONS if closed else REQUIRED_SECTIONS:
+            if heading not in (l.rstrip() for l in lines):
+                report("sections", f"{rel}: missing section '{heading}'")
+
+        handoff = [l for l in section(lines, "## Handoff notes") if l.strip()]
+        if len(handoff) > report.max("handoffLines"):
+            report("handoffLines", f"{rel}: handoff notes are {len(handoff)} lines "
+                   f"(max {report.max('handoffLines')}); rewrite them as a snapshot")
+
+        if name not in rows:
+            report("statusRow", f"STATUS.md: no row for projects/{name}")
+        else:
+            row_status, notes = rows[name]
+            if len(notes) > report.max("statusNotes"):
+                report("statusNotes", f"STATUS.md: {name} row notes are {len(notes)} chars "
+                       f"(max {report.max('statusNotes')})")
+            if keyword and not row_status.startswith(keyword):
+                report("statusRow", f"status mismatch for {name}: README '{keyword}', STATUS.md '{row_status}'")
+
+        # A README's "Waiting on" line and STATUS.md's "Waiting on" list must agree.
+        readme_waits = any(re.match(r"\s*(- )?\*\*Waiting on:\*\*\s*\S", l) for l in lines)
+        status_waits = any(l.startswith(f"- {name}:") for l in waiting)
+        if readme_waits and not status_waits:
+            report("waitingOn", f"{rel} waits on someone, but STATUS.md's 'Waiting on' has no '- {name}:' line")
+        elif status_waits and not readme_waits:
+            report("waitingOn", f"STATUS.md waits on someone for {name}, but {rel} has no '**Waiting on:**' line")
+
+        if report.on("doneTasks"):
+            done_bytes, in_done = 0, False
+            for l in lines:
+                if re.match(r"\s*- \[x\]", l):
+                    in_done, done_bytes = True, done_bytes + len(l)
+                elif in_done and l.startswith("  "):
+                    done_bytes += len(l)
+                else:
+                    in_done = False
+            if done_bytes > report.max("doneTasks"):
+                report("doneTasks", f"{rel}: done tasks take {done_bytes} bytes "
+                       f"(max {report.max('doneTasks')}); collapse them")
+
+    for name in sorted(set(rows) - {p.name for p in projects}):
+        report("statusRow", f"STATUS.md: row for projects/{name}, which doesn't exist")
+
+    if report.on("lastUpdated") and (root / "STATUS.md").is_file():
+        dirty = git("diff", "--quiet", "HEAD", "--", "STATUS.md", cwd=root, check=False).returncode != 0
+        today = datetime.date.today().isoformat()
+        if dirty and not any(l.startswith(f"Last updated: {today}") for l in status_lines):
+            report("lastUpdated", f"STATUS.md: edited, but 'Last updated' isn't {today}")
+
+    for n, line in enumerate(read_lines(root / "TODO.md"), 1):
+        if re.match(r"\s*- \[x\]", line):
+            report("todoDone", f"TODO.md:{n}: done item; delete it (git keeps it)")
+        if len(line) > report.max("todoLines"):
+            report("todoLines", f"TODO.md:{n}: {len(line)} chars; move the detail to a README and link it")
+
+    if report.on("links"):
+        for f in markdown_files(root):
+            text = f.read_text(encoding="utf-8")
+            text = re.sub(r"```.*?```", "", text, flags=re.S)  # examples, not links
+            text = re.sub(r"`[^`\n]*`", "", text)
+            for link in re.findall(r"\]\(([^)\s]+)\)", text):
+                if re.match(r"[a-z]+:|#", link):
+                    continue
+                target = link.split("#", 1)[0].replace("%20", " ")
+                base = root if target.startswith("/") else f.parent
+                if not (base / target.lstrip("/")).exists():
+                    report("links", f"{f.relative_to(root)}: broken link '{link}'")
+
+    dirty = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
+    if dirty:
+        print("NOTE: uncommitted changes:\n" + dirty)
+    ahead = git("rev-list", "--count", "@{upstream}..HEAD", cwd=root, check=False)
+    if ahead.returncode == 0 and ahead.stdout.strip() != "0":
+        print(f"NOTE: {ahead.stdout.strip()} commit(s) not pushed")
+
+    if report.errors:
+        print(f"check: {report.errors} issue(s)")
+        return 1
+    print("check: OK")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="pm", description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("check", help="check the project files (read-only)")
+    p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.set_defaults(func=cmd_check)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
