@@ -1,6 +1,9 @@
 {
   "name": "agentic-project-manager",
-  "owner": { "name": "Zach Himsel" },
+  "owner": {
+    "name": "Zach Himsel",
+    "email": "zach@himsel.net"
+  },
   "plugins": [
     {
       "name": "pm",
