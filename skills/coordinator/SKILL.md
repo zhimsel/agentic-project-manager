@@ -13,7 +13,7 @@ It doesn't do subproject work: that runs in its own session (`/pm:project <name>
 
 ## Start
 
-1. `git pull --ff-only` (if it can't fast-forward, stop and ask), then `pm check`; fix mechanical issues as the `project` skill describes.
+1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check`; fix mechanical issues as the `project` skill describes.
 2. Read `STATUS.md` and `TODO.md`.
    Read a subproject README only when its row, a dated item or a pending doc update calls for it.
 3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (under `local.root`) and log its default branch, plus each open branch's commits not yet on it.

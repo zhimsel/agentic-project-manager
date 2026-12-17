@@ -12,7 +12,7 @@ Read `.pm/overlays/project.md` first if it exists: the project's additions win o
 
 ## Start
 
-1. `git pull --ff-only` (if it can't fast-forward, stop and ask), then `pm check`.
+1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check`.
    Fix mechanical issues right away (a status mismatch, a missing section, a link to a renamed file) and commit them as `project: fix <what>`; if the right fix is ambiguous, ask.
    Other sessions or people may share this checkout: leave their uncommitted changes alone, and commit only your own paths.
 2. Resolve `<name>` against the directories in `projects/`: a prefix, a substring, a typo, or a topic is enough.
@@ -38,7 +38,7 @@ Read `.pm/overlays/project.md` first if it exists: the project's additions win o
 
 On "wrap up", a finished milestone, or a long context; the `handoff` skill runs these steps before a compaction.
 
-1. `git pull --ff-only`, so two people's checkpoints don't conflict.
+1. `pm sync`, so two people's checkpoints don't conflict.
 2. Update the README: tasks, decisions, doc updates, and `## Handoff notes`.
    **Rewrite** the handoff as a snapshot (state, next, waiting on, branches, gotchas; about 10 lines); don't append a dated block.
    Rewriting replaces all of it: carry over what still holds (access paths, keys' fingerprints, gotchas), or move lasting facts into Decisions, Tasks or a topic file first.

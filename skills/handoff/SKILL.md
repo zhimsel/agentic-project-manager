@@ -29,7 +29,7 @@ Don't run the steps below unless the user takes the suggestion or asks; suggest 
 
 1. **Checkpoint:** a project session runs the `project` skill's checkpoint; the coordinator updates `STATUS.md` and any README it changed.
    The snapshot must name the next step, so a fresh session can resume from it.
-2. **Nothing only in context.** In each repo and worktree the session touched, check `git status --short` and `git log @{upstream}..`:
+2. **Nothing only in context.** Run `${CLAUDE_PLUGIN_ROOT}/scripts/pm dirty` for the meta; in each code repo and worktree the session touched, check `git status --short` and `git log @{upstream}..`:
    - Uncommitted or unpushed work: commit and push it as the project's rules allow, or name it in the handoff snapshot and to the user.
      Others' uncommitted changes: leave them, and mention them only if they matter.
    - Open questions, promises ("I'll check X after Y"), running background jobs and watched things: into the handoff snapshot or the README's tasks.
