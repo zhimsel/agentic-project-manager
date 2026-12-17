@@ -36,7 +36,7 @@ What held up there, and is kept:
 What `/pm:init` creates, and `/pm:adopt` converts an existing project into:
 
 ```
-pm.config            project config (committed)
+pm.conf            project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 CLAUDE.md            "@AGENTS.md" (Claude Code adapter)
 STATUS.md            dashboard
@@ -50,7 +50,7 @@ reference/           optional shared reference (inventories, query recipes)
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
   templates/            optional overrides of the plugin's templates
-.gitignore           raw/, .gitlock, pm.local.config
+.gitignore           raw/, .gitlock, pm.local.conf
 ```
 
 The project's own rules (its context, goals, conventions for its repos) stay in `AGENTS.md`, which every agent tool already loads.
@@ -58,7 +58,7 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 
 ### Meta home
 
-Two modes, set in `pm.config`:
+Two modes, set in `pm.conf`:
 
 - `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
   Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
@@ -68,10 +68,13 @@ Two modes, set in `pm.config`:
 
 ## Configuration
 
-Committed `pm.config` holds what's true for everyone; gitignored `pm.local.config` holds what differs per machine or person, chiefly where repos are cloned. **[multi-user]**: local paths can't be committed once two people share a project.
+Committed `pm.conf` holds what's true for everyone; gitignored `pm.local.conf` holds what differs per machine or person, chiefly where repos are cloned. **[multi-user]**: local paths can't be committed once two people share a project.
 The plugin system's `userConfig` could hold these too, but only hooks and skill text can read it, not the CLI run from a shell, and it ties the core to one tool.
 
 Both files use git-config format, read with `git config -f`: every user already has `git`, so there's no parser to ship (compatible CLI tools, below).
+The `.conf` extension is common enough for editors and readers; not `.ini`, since git-config's subsections and quoting aren't INI.
+
+`pm.conf` sits at the meta root, not in `.pm/`: it's the marker that makes a directory a pm project, found by walking up from the working directory (the session-start hook, the CLI), and a visible file at the root is the simplest thing to find and to notice.
 
 ```ini
 [project]
@@ -101,7 +104,7 @@ Both files use git-config format, read with `git config -f`: every user already 
 ```
 
 ```ini
-; pm.local.config (gitignored)
+; pm.local.conf (gitignored)
 [local]
 	root = ~/dev               ; where repos and worktrees live on this machine
 	me = alex                  ; which person this machine's sessions act for
@@ -202,7 +205,7 @@ When a skill proves wrong in a session:
 
 | Event | Does |
 | --- | --- |
-| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.config` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere. |
+| `SessionStart` (all sources: startup, resume, clear, compact) | Only in a pm project (a `pm.conf` up from cwd): inject `pm context` (capped at 10,000 characters). Silent elsewhere. |
 | `PreCompact` (`manual`) | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through. |
 | `PreCompact` (`auto`) | Never block (a full context could wedge); steer the summary to keep the handoff state. |
 | `PreToolUse` (`Bash`) | While `.gitlock` exists in a checkout, deny git writes there. |
@@ -230,8 +233,8 @@ Attribution isn't a core rule: each committer's own git config and tool settings
 
 Everything marked **[multi-user]** above, in one list:
 
-1. People and roles in `pm.config`; "Waiting on" lists keyed by handle.
-2. Machine paths in `pm.local.config`, never committed.
+1. People and roles in `pm.conf`; "Waiting on" lists keyed by handle.
+2. Machine paths in `pm.local.conf`, never committed.
 3. Decision IDs are names, not numbers.
 4. The go-ahead names who approves: whoever asked, or an owner.
 5. Attribution from each committer's config, never set by the plugin.
