@@ -1,0 +1,48 @@
+---
+name: init
+description: Create a new pm project - interview the user, create the meta skeleton (pm.conf, AGENTS.md, STATUS.md, DECISIONS.md, TODO.md), commit it, and set up the first subproject. Use when the user wants to start managing a project with pm, set up project meta for a multi-repo effort, or types /pm:init. Not for a project that already keeps its own status or decision files (converting one is the adopt skill's job, not built yet).
+---
+
+# init
+
+Creates a project's meta repo.
+The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
+
+## 1. Interview
+
+Ask the user, one question at a time, offering a recommended answer where there is one:
+
+1. **Name:** a short name for the project (default: the directory's name).
+2. **Owner:** their handle (used in "Waiting on" lists) and display name.
+3. **Meta home:** `separate` (recommended: the meta is its own repo, sessions start in it) or `branch` (an unrelated branch of the main code repo, worth it only when one repo dominates).
+4. **Directory:** where the meta repo goes; for `branch`, the worktree beside the code repo.
+5. **Repos:** the code repos the project touches, and what each holds.
+6. **External docs:** whether people read the project's state somewhere outside the meta (a notes vault, a wiki) that should be kept current.
+   If yes, ask where they live and how they're edited.
+7. **Goals:** what the project is for and what "done" looks like, in a few lines.
+
+If the directory already holds project files (`STATUS.md`, `DECISIONS.md`, `AGENTS.md` or similar), stop: that's a conversion, which the adopt skill will do (not built yet).
+
+## 2. Create
+
+1. Run `pm init <dir> --name <name> --person <handle> --person-name "<name>" --mode <mode>`; it prints the files it wrote.
+   It refuses to overwrite existing files, except that an existing `.gitignore` gains the lines pm needs.
+2. External docs: `git config -f <dir>/pm.conf features.externalDocs true`, and write where they live and how they're edited into `.pm/overlays/coordinator.md`.
+   If the user's agent tool doesn't load `AGENTS.md` (an old version, or a setting turned off), tell them how to update it or turn the setting on; add a tool-specific instructions file that imports `AGENTS.md` only if they can't.
+3. Fill `AGENTS.md`'s Context, Goals and Repos from the interview; leave the rest for the user.
+4. Run `pm check <dir>`; it must print `check: OK`.
+
+## 3. Commit
+
+1. Show the user the files, and ask for a go-ahead before the first commit.
+2. `git init` if `<dir>` isn't a repo yet (for `branch`, create the orphan branch and its worktree instead, with the user's OK).
+3. Commit everything except `pm.local.conf` (it's gitignored: machine-local settings).
+   Push only if the user asks, or once they've said the meta may be pushed without asking (`meta.push` in `pm.conf`).
+
+## 4. First subproject
+
+Offer to create the first subproject:
+
+1. Copy `${CLAUDE_PLUGIN_ROOT}/templates/subproject/README.md` to `projects/<name>/README.md`, fill in what the user said, and replace or delete every `<...>` placeholder (the template's example lines included).
+2. Add its row to `STATUS.md`'s Projects table (or Ideas, for status `idea`), linked as `[<name>](projects/<name>/README.md)`.
+3. Run `pm check`, then commit.
