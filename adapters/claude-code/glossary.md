@@ -1,0 +1,16 @@
+# pm glossary: Claude Code
+
+The pm skills and rules use generic terms; in Claude Code they mean:
+
+| Generic term                    | In Claude Code                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| ask the user (with options)     | the `AskUserQuestion` tool                                                                                              |
+| delegate (to a cheap model)     | a subagent (the `Agent` tool), on Sonnet or Haiku for mechanical collection and distillation                            |
+| delegate (for design or review) | a subagent on the session's own model                                                                                   |
+| compact the session             | the user runs `/compact` (a session can't run it itself)                                                                |
+| clear the session               | the user runs `/clear`, then `/pm:project <name>` or `/pm:coordinator`                                                  |
+| the session's start state       | the git status Claude Code gives the session at its start (its first "Recent commits" line)                             |
+| the plugin root                 | `${CLAUDE_PLUGIN_ROOT}`                                                                                                 |
+| memory                          | auto-memory (`~/.claude/projects/<cwd, slashes as dashes>/memory/`): an inbox only; promote it to files, then delete it |
+| switch the session's directory  | the `EnterWorktree` tool: don't use it in a pm session                                                                  |
+| the tool's instructions file    | `CLAUDE.md` (current Claude Code also loads `AGENTS.md`)                                                                |

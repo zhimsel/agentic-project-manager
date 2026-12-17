@@ -108,6 +108,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [local]
 	root = ~/dev               ; where repos and worktrees live on this machine
 	me = alex                  ; which person this machine's sessions act for
+	pluginDev = ~/dev/agentic-project-manager  ; development mode: a plugin checkout lessons go to
 ```
 
 ## Branch manifest
@@ -198,7 +199,8 @@ Per-skill changelogs go: they cost tokens on every load, and git log holds the h
 
 When a skill proves wrong in a session:
 
-- **Generic lesson, plugin loaded from a writable checkout** (development mode): edit the skill there, commit separately.
+- **Generic lesson, development mode** (`local.pluginDev` names a checkout of the plugin): edit the skill there, commit separately.
+  An explicit setting, not detection: whether an installed plugin's directory is a git checkout differs between install methods.
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
 
