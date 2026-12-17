@@ -1,7 +1,7 @@
 # Design
 
-Status: draft for review.
-Each choice marked **[decide]** waits on the maintainer; the rest is proposed and open to change.
+Status: approved.
+
 Choices that differ because the plugin supports several people working on one project are marked **[multi-user]**.
 
 ## Problem
