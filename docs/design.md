@@ -44,7 +44,7 @@ TODO.md              small items with no subproject home
 projects/
   <name>/README.md   one per subproject, from the template
   <name>/*.md        topic files
-reference/           optional shared reference (inventories, query recipes)
+reference/           optional shared reference (inventories, query recipes); meta.reference renames it
 .pm/
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
@@ -87,6 +87,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
+	reference = reference      ; the shared reference directory, if it can't be called reference/
 [worktrees]
 	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
 [repo "infra"]
@@ -94,6 +95,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	defaultBranch = main
 	path = {root}/{name}       ; optional: the clone (pm.local.conf may override it per machine)
 	push = ask                 ; ask | always | never: pushes to the default branch
+	pointerBranch = main       ; optional: the branch `repo:path` pointers resolve on (default: defaultBranch)
 	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | note | off, for gradual adoption
 	level = error
@@ -132,7 +134,8 @@ Each project picks its layout: worktrees beside the clones (`{root}/{name}.{bran
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
 Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as notes, branches in the repos that no subproject claims.
 A repo with no clone on this machine is skipped with a note.
-It also checks text that claims to be current (`STATUS.md`, `reference/`, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch.
+It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
+An `open` branch that exists only on the remote (work from another machine) gets a note, not a `worktrees` issue.
 `pm dirty` adds `open` branches with uncommitted changes or unpushed commits.
 
 ## Decisions without numbers
