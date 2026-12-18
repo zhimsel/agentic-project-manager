@@ -10,6 +10,12 @@ Design: [docs/design.md](docs/design.md).
 - The CLI favors compatibility first, maintainability second, capability third: Python 3.9+ standard library and `git` only, avoid third-party packages and tools whenever possible.
 - Skills, rules and templates use tool-neutral wording; tool-specific names live only in the adapter files.
 
+## Requirements
+
+- [docs/spec.md](docs/spec.md) lists the requirements every change must meet, as `REQ-<AREA>-<NNN>` lines in EARS form; its "Conventions" section says how to add, change or withdraw one.
+- A change that alters the design changes the spec in the same PR; a change that breaks a requirement without changing it is a bug.
+- A test names the requirements it verifies in a comment above it (`# REQ-LOCK-001`); `tests/test_spec.py` checks both directions.
+
 ## Markdown
 
 - `markdownlint` enforces the style ([`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml) says why each setting differs from the defaults), for example aligned tables: they're read raw in editors and diffs, not just rendered.
