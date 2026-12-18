@@ -168,6 +168,42 @@ class CheckTest(ProjectTest):
         self.assertIn("NOTE: uncommitted changes", self.check().stdout)
 
 
+class DecisionsTest(ProjectTest):
+    def decisions(self, index, entries):
+        self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n" + "".join(f"- {l}\n" for l in index)
+                   + "\n## Decisions\n" + "".join(f"\n### {e}\n\nWhy.\n" for e in entries))
+
+    def test_index_matches(self):
+        self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_entry_not_in_index(self):
+        self.decisions([], ["Deploy from main (2026-11-29)"])
+        self.assertIssue("decisions", "DECISIONS.md:8: entry isn't in the index")
+
+    def test_index_without_entry(self):
+        self.decisions(["[Old one](#old-one)"], [])
+        self.assertIssue("decisions", "index links #old-one, which no entry has")
+
+    def test_duplicate_names(self):
+        self.decisions(["[Flux](#flux)"], ["Flux", "Flux"])
+        self.assertIssue("decisions", "'Flux' has the same name as line")
+
+
+class BareIdsTest(ProjectTest):
+    def test_off_without_pattern(self):
+        self.edit("AGENTS.md", "\n", "\nSee D3.\n")
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_bare_ids(self):
+        self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "bareIds"]\n\tpattern = [DW][0-9]{1,2}\n')
+        self.edit("AGENTS.md", "\n", "\nDeploy from main (D3); [W2](x.md); `D4`; D21 and W9.\n")
+        result = self.check()
+        self.assertIn("D21 cited alone", result.stdout)
+        self.assertIn("W9 cited alone", result.stdout)
+        self.assertNotRegex(result.stdout, r"(D3|W2|D4) cited")
+
+
 class LevelTest(ProjectTest):
     def setUp(self):
         super().setUp()

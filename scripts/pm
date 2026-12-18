@@ -45,6 +45,9 @@ CHECKS = {
     "links": {"level": "error"},
     "doneTasks": {"level": "note", "max": 2048},
     "branches": {"level": "error"},
+    "decisions": {"level": "error"},
+    # Off until a project sets the pattern of its old IDs (D27, W9): only it knows them.
+    "bareIds": {"level": "error", "pattern": None},
     # --facts only: claims of current state checked against the repos on this machine.
     "worktrees": {"level": "error"},
     "remoteBranch": {"level": "error"},
@@ -494,8 +497,66 @@ def run_checks(root, report, facts=False):
                 if not (base / target.lstrip("/")).exists():
                     report("links", f"{f.relative_to(root)}: broken link '{link}'")
 
+    check_decisions(root, report)
+    check_bare_ids(root, report)
+
     if facts:
         check_facts(root, report, repos, readmes, statuses)
+
+
+def anchor(heading):
+    """The anchor a Markdown renderer gives a heading (GitHub's rules)."""
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def check_decisions(root, report):
+    """DECISIONS.md: entry names are unique, and the index lists exactly the entries."""
+    lines = read_lines(root / "DECISIONS.md")
+    if not report.on("decisions") or not lines:
+        return
+    entries, on = {}, False
+    for n, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            on = line.rstrip() == "## Decisions"
+        elif line.startswith("### ") and on:
+            name = anchor(line[4:])
+            if name in entries:
+                report("decisions", f"DECISIONS.md:{n}: '{line[4:].strip()}' has the same name as line {entries[name]}")
+            entries.setdefault(name, n)
+    index = [t for l in section(lines, "## Index") for t in re.findall(r"\]\(#([^)\s]+)\)", l)]
+    for target in dict.fromkeys(index):
+        if target not in entries:
+            report("decisions", f"DECISIONS.md: index links #{target}, which no entry has")
+    for name, n in entries.items():
+        if name not in index:
+            report("decisions", f"DECISIONS.md:{n}: entry isn't in the index")
+
+
+def check_bare_ids(root, report):
+    """IDs cited alone (`D27`) in the files every session reads, by `check.bareIds.pattern`.
+
+    An ID next to its name counts: inside parentheses or link text. Headings, code spans
+    and table rows keyed by the ID are skipped; topic files may define their own IDs."""
+    pattern = check_setting(report.config, "bareIds", "pattern")
+    if not pattern or not report.on("bareIds"):
+        return
+    try:
+        bare = re.compile(rf"\b(?:{pattern})\b")
+    except re.error as e:
+        raise SystemExit(f"pm: {CONFIG}: check.bareIds.pattern: {e}")
+    files = [root / f for f in ("AGENTS.md", "STATUS.md", "TODO.md", "DECISIONS.md")]
+    files += sorted((root / "projects").glob("*/README.md")) + sorted((root / ".pm" / "overlays").glob("*.md"))
+    for f in files:
+        for n, line in enumerate(read_lines(f), 1):
+            if line.startswith("#") or bare.match(line.strip().strip("|").strip()):
+                continue
+            text = re.sub(r"`[^`]*`", "", line)
+            while re.search(r"\([^()]*\)", text):
+                text = re.sub(r"\([^()]*\)", "", text)
+            text = re.sub(r"\[[^\]]*\]", "", text)
+            for m in bare.finditer(text):
+                report("bareIds", f"{f.relative_to(root)}:{n}: {m.group(0)} cited alone; add its name")
 
 
 def cmd_init(args):

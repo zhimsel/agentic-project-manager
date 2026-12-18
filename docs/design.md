@@ -101,8 +101,8 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [check "statusNotes"]
 	level = error
 	max = 250
-[check "bareHashes"]
-	level = note
+[check "bareIds"]              ; IDs cited alone in the files every session reads; off without a pattern
+	pattern = [DW][0-9]{1,2}   ; the project's old IDs; git-config rejects \d, so [0-9]
 [features]
 	coordinator = true
 	externalDocs = false       ; external docs the coordinator keeps current (see below)
@@ -139,7 +139,7 @@ It also checks text that claims to be current (`STATUS.md`, `reference/`, each R
 
 **[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
 A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
-A check enforces unique names and an index matching the entries.
+The `decisions` check enforces unique names and an index matching the entries; `bareIds` flags old IDs (decision numbers, step or review numbers) cited without their name, once a project sets their pattern.
 A decision that changes is edited in place, not superseded by a new entry: git keeps the history, and an append-only file bloats.
 
 ## Plugin repo layout
