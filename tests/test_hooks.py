@@ -132,7 +132,7 @@ class PreToolUseTest(HookTest):
         self.assertIsNone(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree",
                                                       cwd=str(self.code))))
 
-    # REQ-HOOK-005
+    # REQ-HOOK-005 REQ-RULE-006
     def test_enter_worktree_allowed_by_setting(self):
         conf = self.root / "pm.conf"
         conf.write_text(conf.read_text() + "[worktrees]\n\tswitch = true\n")

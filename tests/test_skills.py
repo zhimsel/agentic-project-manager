@@ -29,7 +29,7 @@ def frontmatter(path):
 
 
 class SkillsTest(unittest.TestCase):
-    # REQ-PLAT-005
+    # REQ-PLAT-007
     def test_frontmatter(self):
         for skill in SKILLS:
             with self.subTest(skill=skill.name):
@@ -38,7 +38,7 @@ class SkillsTest(unittest.TestCase):
                 self.assertGreater(len(meta.get("description", "")), 50)
                 self.assertIn(f"/pm:{skill.name}", meta["description"])
 
-    # REQ-SKILL-001
+    # REQ-RULE-002
     def test_reads_overlay(self):
         for skill in SKILLS:
             if skill.name in NO_OVERLAY:
@@ -54,14 +54,14 @@ class SkillsTest(unittest.TestCase):
                 with self.subTest(file=str(f.relative_to(REPO)), line=n):
                     self.assertIsNone(TOOL_NAMES.search(line), line)
 
-    # REQ-PLAT-004
+    # REQ-PLAT-006
     def test_plugin_paths_exist(self):
         for f in CORE_FILES:
             for rel in re.findall(re.escape(ALLOWED) + r"/([\w./-]+)", f.read_text(encoding="utf-8")):
                 with self.subTest(file=str(f.relative_to(REPO)), path=rel):
                     self.assertTrue((REPO / rel.rstrip(".")).exists())
 
-    # REQ-PLAT-005
+    # REQ-PLAT-008
     def test_skill_references_exist(self):
         names = {s.name for s in SKILLS}
         for f in CORE_FILES:
@@ -76,7 +76,7 @@ class CodeTest(unittest.TestCase):
 
     CODE = [REPO / "scripts" / "pm", REPO / "adapters" / "claude-code" / "hook.py"]
 
-    # REQ-PLAT-001
+    # REQ-PLAT-002
     @unittest.skipUnless(hasattr(sys, "stdlib_module_names"), "needs Python 3.10+ to list the standard library")
     def test_standard_library_only(self):
         for f in self.CODE:
@@ -95,7 +95,7 @@ class CodeTest(unittest.TestCase):
                 with self.subTest(file=f.name, call=call):
                     self.assertRegex(call, r'^(\["git"|PM\b|\[sys\.executable)')
 
-    # REQ-PLAT-002
+    # REQ-PLAT-005
     def test_no_bin(self):
         self.assertFalse((REPO / "bin").exists())
 
@@ -103,7 +103,7 @@ class CodeTest(unittest.TestCase):
     def test_core_rules_size(self):
         self.assertLess(len((REPO / "rules" / "core.md").read_bytes()), 5000)
 
-    # REQ-PLAT-006
+    # REQ-PLAT-004
     def test_no_attribution(self):
         files = [*self.CODE, *CORE_FILES]
         for f in files:
