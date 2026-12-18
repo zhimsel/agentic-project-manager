@@ -2,6 +2,8 @@
 
 Status: approved.
 
+What must hold, as testable requirements: [spec.md](spec.md).
+
 Choices that differ because the plugin supports several people working on one project are marked **[multi-user]**.
 
 ## Problem

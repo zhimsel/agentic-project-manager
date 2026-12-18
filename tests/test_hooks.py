@@ -52,6 +52,7 @@ class HookTest(unittest.TestCase):
 
 
 class SessionStartTest(HookTest):
+    # REQ-HOOK-002
     def test_injects_context_and_session(self):
         env_file = self.tmp / "env"
         self.env["CLAUDE_ENV_FILE"] = str(env_file)
@@ -63,15 +64,18 @@ class SessionStartTest(HookTest):
         self.assertIn("AskUserQuestion", out["additionalContext"])
         self.assertEqual(env_file.read_text(), "export PM_SESSION=s1\n")
 
+    # REQ-HOOK-001
     def test_silent_outside_a_project(self):
         result = self.run_hook("session-start", cwd=str(self.code))
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
 
 class PreCompactTest(HookTest):
+    # REQ-HOOK-003
     def test_clean_goes_through(self):
         self.assertEqual(self.run_hook("pre-compact", trigger="manual").returncode, 0)
 
+    # REQ-HOOK-003
     def test_dirty_blocks_once(self):
         (self.root / "TODO.md").write_text("# TODO\n\nunsaved\n")
         first = self.run_hook("pre-compact", trigger="manual")
@@ -80,6 +84,7 @@ class PreCompactTest(HookTest):
         self.assertEqual(self.run_hook("pre-compact", trigger="manual").returncode, 0)
         self.assertEqual(self.run_hook("pre-compact", trigger="manual").returncode, 2)
 
+    # REQ-HOOK-004
     def test_auto_never_blocks(self):
         (self.root / "TODO.md").write_text("# TODO\n\nunsaved\n")
         result = self.run_hook("pre-compact", trigger="auto")
@@ -96,6 +101,7 @@ class PreToolUseTest(HookTest):
     def lock(self, holder):
         (self.code / ".gitlock").write_text(holder + "\n")
 
+    # REQ-LOCK-003
     def test_denies_writes_under_another_lock(self):
         self.lock("s2")
         for command in (f"git -C {self.code} commit -m x", f"cd {self.code} && git rebase main",
@@ -103,6 +109,7 @@ class PreToolUseTest(HookTest):
             with self.subTest(command=command):
                 self.assertEqual(self.bash(command), "deny")
 
+    # REQ-LOCK-003
     def test_allows_reads(self):
         self.lock("s2")
         for command in (f"git -C {self.code} status", f"git -C {self.code} log", f"git -C {self.code} branch",
@@ -110,13 +117,16 @@ class PreToolUseTest(HookTest):
             with self.subTest(command=command):
                 self.assertIsNone(self.bash(command))
 
+    # REQ-LOCK-003
     def test_allows_the_holder(self):
         self.lock("s1")
         self.assertIsNone(self.bash(f"git -C {self.code} commit -m x"))
 
+    # REQ-LOCK-003
     def test_no_lock(self):
         self.assertIsNone(self.bash(f"git -C {self.code} commit -m x"))
 
+    # REQ-HOOK-005
     def test_enter_worktree_denied_in_a_project(self):
         self.assertEqual(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree")), "deny")
         self.assertIsNone(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree",
@@ -124,6 +134,7 @@ class PreToolUseTest(HookTest):
 
 
 class GitTargetsTest(unittest.TestCase):
+    # REQ-LOCK-004
     def test_parsing(self):
         cases = {
             "git commit -m 'a; b'": ["/w"],

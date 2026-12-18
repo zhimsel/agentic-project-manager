@@ -62,69 +62,97 @@ class ProjectTest(unittest.TestCase):
 
 
 class CheckTest(ProjectTest):
+    # REQ-CHK-003
     def test_good_fixture_passes(self):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(result.stdout.strip(), "check: OK")
 
+    # REQ-CONF-001
     def test_finds_root_from_a_subdirectory(self):
         result = pm("check", cwd=self.root / "projects" / "alpha")
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    # REQ-CONF-002
     def test_outside_a_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = pm("check", cwd=tmp)
         self.assertEqual(result.returncode, 2)
         self.assertIn("no pm.conf", result.stderr)
 
+    # REQ-CHK-016
+    def test_read_only_and_offline(self):
+        subprocess.run(GIT + ["remote", "add", "origin", str(self.root.parent / "nowhere.git")], cwd=self.root, check=True)
+        trace = self.root.parent / "trace"
+        env = {**os.environ, "GIT_TRACE": str(trace)}
+        result = subprocess.run([sys.executable, str(PM), "check"], cwd=self.root, capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.root,
+                                capture_output=True, text=True).stdout
+        self.assertEqual(status, "")
+        self.assertNotRegex(trace.read_text(), r"\b(fetch|ls-remote|pull|push)\b")
+
+    # REQ-CHK-004
     def test_missing_readme(self):
         (self.root / "projects" / "gamma").mkdir()
         self.assertIssue("readme", "projects/gamma/ has no README.md")
 
+    # REQ-CHK-004
     def test_invalid_status(self):
         self.edit("projects/alpha/README.md", "**Status:** in progress", "**Status:** sort of")
         self.assertIssue("statusLine", "invalid status 'sort of'")
 
+    # REQ-CHK-004
     def test_missing_status(self):
         self.edit("projects/alpha/README.md", "**Status:** in progress\n", "")
         self.assertIssue("statusLine", "missing '**Status:**' line")
 
+    # REQ-CHK-005
     def test_missing_section(self):
         self.edit("projects/alpha/README.md", "## Goal\n", "")
         self.assertIssue("sections", "missing section '## Goal'")
 
+    # REQ-CHK-005
     def test_closed_project_needs_outcome(self):
         self.edit("projects/beta/README.md", "## Outcome\n", "")
         self.assertIssue("sections", "projects/beta/README.md: missing section '## Outcome'")
 
+    # REQ-CHK-006
     def test_long_handoff(self):
         self.edit("projects/alpha/README.md", "- **Next:** build it.", "- line\n" * 14 + "- **Next:** build it.")
         self.assertIssue("handoffLines", "handoff notes are 17 lines (max 15)")
 
+    # REQ-CHK-007
     def test_missing_status_row(self):
         self.write("projects/gamma/README.md", (FIXTURES / "good/projects/alpha/README.md").read_text())
         self.assertIssue("statusRow", "no row for projects/gamma")
 
+    # REQ-CHK-007
     def test_row_without_project(self):
         self.edit("STATUS.md", "## Ideas\n", "## Ideas\n\n| [gamma](projects/gamma/README.md) | idea | | |\n")
         self.assertIssue("statusRow", "row for projects/gamma, which doesn't exist")
 
+    # REQ-CHK-007
     def test_status_mismatch(self):
         self.edit("STATUS.md", "| in progress |", "| blocked     |")
         self.assertIssue("statusRow", "status mismatch for alpha")
 
+    # REQ-CHK-007
     def test_long_status_notes(self):
         self.edit("STATUS.md", "Building; next: tests.", "x" * 251)
         self.assertIssue("statusNotes", "alpha row notes are 251 chars (max 250)")
 
+    # REQ-CHK-008
     def test_waiting_only_in_readme(self):
         self.edit("STATUS.md", "- alpha: alex: review the design.\n", "")
         self.assertIssue("waitingOn", "has no '- alpha:' line")
 
+    # REQ-CHK-008
     def test_waiting_only_in_status(self):
         self.edit("projects/alpha/README.md", "- **Waiting on:** alex: review the design.\n", "")
         self.assertIssue("waitingOn", "has no '**Waiting on:**' line")
 
+    # REQ-CHK-009
     def test_last_updated_when_status_edited(self):
         self.edit("STATUS.md", "Building;", "Still building;")
         self.assertIssue("lastUpdated", "'Last updated' isn't")
@@ -132,37 +160,45 @@ class CheckTest(ProjectTest):
         self.edit("STATUS.md", "Last updated: 2026-01-01", f"Last updated: {today}")
         self.assertEqual(self.check().returncode, 0)
 
+    # REQ-CHK-010
     def test_done_todo(self):
         self.edit("TODO.md", "- [ ]", "- [x]")
         self.assertIssue("todoDone", "TODO.md:3: done item")
 
+    # REQ-CHK-010
     def test_long_todo(self):
         self.edit("TODO.md", "A small item.", "x" * 501)
         self.assertIssue("todoLines", "TODO.md:3:")
 
+    # REQ-CHK-011
     def test_broken_link(self):
         self.edit("AGENTS.md", "[STATUS.md](STATUS.md)", "[STATUS.md](STATUSES.md)")
         self.assertIssue("links", "AGENTS.md: broken link 'STATUSES.md'")
 
+    # REQ-CHK-011
     def test_links_in_code_are_ignored(self):
         self.edit("AGENTS.md", "see [", "see `[x](nowhere.md)` and [")
         self.assertEqual(self.check().returncode, 0)
 
+    # REQ-CHK-011
     def test_root_relative_link(self):
         self.edit("projects/alpha/README.md", "## Goal\n", "## Goal\n\nSee [status](/STATUS.md).\n")
         self.assertEqual(self.check().returncode, 0)
 
+    # REQ-CHK-011
     def test_tracked_file_deleted_from_worktree(self):
         (self.root / "AGENTS.md").unlink()
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    # REQ-CHK-012
     def test_done_tasks_note(self):
         self.edit("projects/alpha/README.md", "- [x] Design it.", "- [x] " + "x" * 2100)
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("NOTE [doneTasks]:", result.stdout)
 
+    # REQ-CHK-017
     def test_uncommitted_note(self):
         self.write("new.txt", "")
         self.assertIn("NOTE: uncommitted changes", self.check().stdout)
@@ -173,28 +209,34 @@ class DecisionsTest(ProjectTest):
         self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n" + "".join(f"- {l}\n" for l in index)
                    + "\n## Decisions\n" + "".join(f"\n### {e}\n\nWhy.\n" for e in entries))
 
+    # REQ-CHK-014 REQ-MULTI-001
     def test_index_matches(self):
         self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
 
+    # REQ-CHK-014
     def test_entry_not_in_index(self):
         self.decisions([], ["Deploy from main (2026-11-29)"])
         self.assertIssue("decisions", "DECISIONS.md:8: entry isn't in the index")
 
+    # REQ-CHK-014
     def test_index_without_entry(self):
         self.decisions(["[Old one](#old-one)"], [])
         self.assertIssue("decisions", "index links #old-one, which no entry has")
 
+    # REQ-CHK-014 REQ-MULTI-001
     def test_duplicate_names(self):
         self.decisions(["[Flux](#flux)"], ["Flux", "Flux"])
         self.assertIssue("decisions", "'Flux' has the same name as line")
 
 
 class BareIdsTest(ProjectTest):
+    # REQ-CHK-015
     def test_off_without_pattern(self):
         self.edit("AGENTS.md", "\n", "\nSee D3.\n")
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
 
+    # REQ-CHK-015 REQ-MULTI-001
     def test_bare_ids(self):
         self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "bareIds"]\n\tpattern = [DW][0-9]{1,2}\n')
         self.edit("AGENTS.md", "\n", "\nDeploy from main (D3); [W2](x.md); `D4`; D21 and W9.\n")
@@ -213,32 +255,38 @@ class LevelTest(ProjectTest):
         for key, value in settings:
             subprocess.run(GIT + ["config", "-f", "pm.conf", key, value], cwd=self.root, check=True)
 
+    # REQ-CHK-001
     def test_note_level(self):
         self.configure(("check.todoDone.level", "note"))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("NOTE [todoDone]:", result.stdout)
 
+    # REQ-CHK-001
     def test_off_level(self):
         self.configure(("check.todoDone.level", "off"))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertNotIn("todoDone", result.stdout)
 
+    # REQ-CONF-004
     def test_local_config_overrides(self):
         self.write("pm.local.conf", "[check \"todoDone\"]\n\tlevel = off\n")
         self.assertEqual(self.check().returncode, 0)
 
+    # REQ-CHK-002
     def test_max(self):
         self.configure(("check.todoLines.max", "5"))
         self.assertIssue("todoLines", "TODO.md:1:")
 
+    # REQ-CHK-002
     def test_bad_max(self):
         self.configure(("check.todoLines.max", "lots"))
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("check.todoLines.max must be a number", result.stderr)
 
+    # REQ-CONF-003
     def test_malformed_config(self):
         self.write("pm.local.conf", "[check\n")
         result = self.check()
@@ -246,6 +294,7 @@ class LevelTest(ProjectTest):
         self.assertIn("pm: can't read pm.local.conf", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    # REQ-CHK-001
     def test_bad_level(self):
         self.configure(("check.todoDone.level", "loud"))
         result = self.check()
@@ -267,6 +316,7 @@ class InitTest(unittest.TestCase):
             ["git", "config", "-f", str(root / file), key], capture_output=True, text=True
         ).stdout.strip()
 
+    # REQ-INIT-001
     def test_skeleton_passes_check(self):
         root = self.tmp / "meta"
         result = self.init(str(root), "--name", "demo", "--person", "alex", "--person-name", "Alex")
@@ -283,6 +333,28 @@ class InitTest(unittest.TestCase):
         result = pm("check", cwd=root)
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    # REQ-INIT-003
+    def test_agents_md_only(self):
+        root = self.tmp / "meta"
+        self.assertEqual(self.init(str(root)).returncode, 0)
+        self.assertTrue((root / "AGENTS.md").is_file())
+        self.assertFalse((root / "CLAUDE.md").exists())
+        core = (REPO / "rules" / "core.md").read_text().splitlines()[0]
+        for f in root.rglob("*"):
+            if f.is_file() and ".git" not in f.parts:
+                self.assertNotIn(core, f.read_text(encoding="utf-8"), f)
+
+    # REQ-CONF-006
+    def test_no_machine_paths(self):
+        root = self.tmp / "meta"
+        self.assertEqual(self.init(str(root), "--person", "alex").returncode, 0)
+        for f in root.rglob("*"):
+            if f.is_file() and f.name != "pm.local.conf" and ".git" not in f.parts:
+                text = f.read_text(encoding="utf-8")
+                for path in (str(self.tmp), str(Path.home())):
+                    self.assertNotIn(path, text, f)
+
+    # REQ-CONF-005
     def test_local_config_is_ignored(self):
         root = self.tmp / "meta"
         self.init(str(root), "--person", "alex")
@@ -290,11 +362,13 @@ class InitTest(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "-q", "pm.local.conf"], cwd=root)
         self.assertEqual(ignored.returncode, 0)
 
+    # REQ-INIT-001
     def test_name_defaults_to_directory(self):
         root = self.tmp / "home-infra"
         self.init(str(root))
         self.assertEqual(self.git_config(root, "pm.conf", "project.name"), "home-infra")
 
+    # REQ-INIT-002
     def test_refuses_existing_project(self):
         root = self.tmp / "meta"
         self.init(str(root))
@@ -302,6 +376,7 @@ class InitTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("already exists", result.stderr)
 
+    # REQ-INIT-002
     def test_refuses_existing_meta_files(self):
         root = self.tmp / "meta"
         root.mkdir()
@@ -311,6 +386,7 @@ class InitTest(unittest.TestCase):
         self.assertIn("won't overwrite", result.stderr)
         self.assertEqual((root / "STATUS.md").read_text(), "# Status\n")
 
+    # REQ-INIT-002
     def test_refuses_any_existing_template_file(self):
         root = self.tmp / "meta"
         root.mkdir()
@@ -320,6 +396,7 @@ class InitTest(unittest.TestCase):
         self.assertIn("AGENTS.md", result.stderr)
         self.assertFalse((root / "pm.conf").exists())
 
+    # REQ-CONF-005
     def test_merges_existing_gitignore(self):
         root = self.tmp / "meta"
         root.mkdir()
@@ -358,29 +435,35 @@ class ContextTest(RemoteTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
+    # REQ-CTX-001
     def test_rules_and_glossary(self):
         text = self.context("--adapter", "claude-code")
         self.assertIn("# pm core rules", text)
         self.assertIn("AskUserQuestion", text)
         self.assertNotIn("AskUserQuestion", self.context())
 
+    # REQ-CTX-001
     def test_unknown_adapter(self):
         self.assertEqual(pm("context", "--adapter", "nope", cwd=self.root).returncode, 2)
 
+    # REQ-CTX-001
     def test_who(self):
         self.assertIn("doesn't say who this machine acts for", self.context())
         self.write("pm.local.conf", "[local]\n\tme = alex\n")
         self.assertIn("acts for Alex (`alex`, owner)", self.context())
 
+    # REQ-CTX-001
     def test_behind(self):
         self.push_from_elsewhere()
         self.assertIn("1 commit(s) behind", self.context())
         self.assertNotIn("behind", self.context("--no-fetch").replace("1 commit(s) behind", ""))
 
+    # REQ-CTX-001 REQ-SKILL-002
     def test_lessons(self):
         self.write(".pm/lessons.md", "# Lessons\n\n- project: did X; do Y\n")
         self.assertIn("1 open lesson(s)", self.context())
 
+    # REQ-CTX-002
     def test_capped(self):
         self.write(".pm/lessons.md", "".join(f"- lesson {n}\n" for n in range(3000)))
         core = PM.parent.parent / "rules" / "core.md"
@@ -389,11 +472,13 @@ class ContextTest(RemoteTest):
 
 
 class SyncTest(RemoteTest):
+    # REQ-CTX-003
     def test_up_to_date(self):
         result = pm("sync", cwd=self.root)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("up to date", result.stdout)
 
+    # REQ-CTX-003
     def test_fast_forwards(self):
         self.push_from_elsewhere()
         result = pm("sync", cwd=self.root)
@@ -401,6 +486,7 @@ class SyncTest(RemoteTest):
         self.assertIn("fast-forwarded 1", result.stdout)
         self.assertIn("Someone else's edit.", (self.root / "TODO.md").read_text())
 
+    # REQ-CTX-003
     def test_diverged(self):
         self.push_from_elsewhere()
         self.edit("AGENTS.md", "#", "# x")
@@ -411,16 +497,19 @@ class SyncTest(RemoteTest):
 
 
 class DirtyTest(RemoteTest):
+    # REQ-CTX-004
     def test_clean(self):
         result = pm("dirty", cwd=self.root)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
+    # REQ-CTX-004
     def test_uncommitted(self):
         self.edit("TODO.md", "#", "# x")
         result = pm("dirty", cwd=self.root)
         self.assertEqual(result.returncode, 1)
         self.assertIn("uncommitted", result.stdout)
 
+    # REQ-CTX-004
     def test_unpushed(self):
         self.edit("TODO.md", "#", "# x")
         self.commit()
@@ -430,14 +519,17 @@ class DirtyTest(RemoteTest):
 
 
 class BranchesTest(ProjectTest):
+    # REQ-CHK-013
     def test_columns(self):
         self.edit("projects/alpha/README.md", "| main     | open  |", "| open  |")
         self.assertIssue("branches", "5 columns")
 
+    # REQ-CHK-013
     def test_unknown_repo(self):
         self.edit("projects/alpha/README.md", "| code | alpha-build", "| nope | alpha-build")
         self.assertIssue("branches", "repo 'nope'")
 
+    # REQ-CHK-013
     def test_state(self):
         self.edit("projects/alpha/README.md", "| open  |", "| wip   |")
         self.assertIssue("branches", "state 'wip'")
@@ -469,33 +561,39 @@ class AdoptSurveyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
+    # REQ-ADOPT-003
     def test_layout(self):
         out = self.survey()
         self.assertIn("- `STATUS.md`: present", out)
         self.assertIn("- `pm.conf`: missing", out)
         self.assertIn("Not in pm's layout: `.agent/`, `CLAUDE.md`", out)
 
+    # REQ-ADOPT-003
     def test_skills(self):
         out = self.survey()
         self.assertIn("- `.agent/skills/handoff` (pm has a skill of this name)", out)
         self.assertIn("- `.agent/skills/subproject`\n", out)
 
+    # REQ-ADOPT-003
     def test_content(self):
         out = self.survey()
         self.assertIn("2 numbered decision(s)", out)
         self.assertIn("1 file(s) list branches in prose", out)
         self.assertIn("1 file(s) have a `**Waiting on <someone>:**` line", out)
 
+    # REQ-ADOPT-003
     def test_checks_as_adopted(self):
         out = self.survey()
         self.assertIn("- `statusLine` (error): 1", out)
         self.assertIn("projects/web/README.md: missing '**Status:**' line", out)
 
+    # REQ-ADOPT-003
     def test_git(self):
         self.assertIn("upstream `none`", self.survey())
         (self.root / "notes.md").write_text("new\n")
         self.assertIn("1 uncommitted path(s)", self.survey())
 
+    # REQ-ADOPT-003
     def test_linked_worktree(self):
         subprocess.run(GIT + ["branch", "meta"], cwd=self.root, check=True)
         wt = self.root.parent / "old.meta"
@@ -503,12 +601,14 @@ class AdoptSurveyTest(unittest.TestCase):
         result = pm("adopt", "--survey", str(wt), cwd=wt)
         self.assertIn("likely meta mode `branch`", result.stdout)
 
+    # REQ-ADOPT-001
     def test_read_only(self):
         self.survey()
         status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.root,
                                 capture_output=True, text=True).stdout
         self.assertEqual(status, "")
 
+    # REQ-ADOPT-002
     def test_plan_outside_project(self):
         env = {**os.environ, "XDG_STATE_HOME": str(self.root.parent / "state")}
         result = subprocess.run([sys.executable, str(PM), "adopt", "--plan", str(self.root)],
@@ -519,6 +619,7 @@ class AdoptSurveyTest(unittest.TestCase):
         self.assertTrue(plan.name.startswith("old-"))
         self.assertFalse(plan.exists())
 
+    # REQ-ADOPT-004
     def test_init_keep_existing(self):
         result = pm("init", str(self.root), "--keep-existing", cwd=self.root)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -562,43 +663,52 @@ class FactsTest(ProjectTest):
     def handoff(self, text):
         self.edit("projects/alpha/README.md", "- **Next:** build it.", f"- **Next:** {text}")
 
+    # REQ-FACT-001
     def test_clean(self):
         result = self.facts()
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    # REQ-FACT-001
     def test_missing_worktree(self):
         self.code_git("worktree", "remove", str(self.worktree))
         self.assertFact("worktrees", "no worktree at")
 
+    # REQ-FACT-001
     def test_missing_branch(self):
         self.edit("projects/alpha/README.md", "| code | alpha-build", "| code | gone       ")
         self.assertFact("worktrees", "no such branch")
 
+    # REQ-FACT-003
     def test_unpushed(self):
         self.code_git("commit", "-q", "--allow-empty", "-m", "wip", cwd=self.worktree)
         self.assertFact("unpushed", "1 commit(s) not pushed")
 
+    # REQ-FACT-003
     def test_gone_from_remote(self):
         self.code_git("push", "-q", "origin", "--delete", "alpha-build")
         self.code_git("branch", "-q", "--unset-upstream", "alpha-build")
         self.assertFact("remoteBranch", "not on the remote")
 
+    # REQ-FACT-004
     def test_behind_base(self):
         self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "behindBase"]\n\tmax = 0\n')
         self.code_git("commit", "-q", "--allow-empty", "-m", "on main")
         self.code_git("push", "-q")
         self.assertFact("behindBase", "1 commits behind main")
 
+    # REQ-FACT-005
     def test_open_branch_of_done_subproject(self):
         self.edit("projects/alpha/README.md", "**Status:** in progress", "**Status:** done")
         self.edit("STATUS.md", "| in progress |", "| done        |")
         self.assertFact("doneBranches", "the subproject is done")
 
+    # REQ-FACT-006
     def test_unclaimed(self):
         self.code_git("branch", "stray")
         self.assertFact("unclaimed", "branch stray", level="NOTE")
         self.assertEqual(self.facts().returncode, 0)
 
+    # REQ-FACT-007
     def test_hashes(self):
         real = self.code_git("rev-parse", "--short", "HEAD").strip()
         self.handoff(f"see `{real}`.")
@@ -606,14 +716,17 @@ class FactsTest(ProjectTest):
         self.edit("projects/alpha/README.md", f"`{real}`", "`deadbee`")
         self.assertFact("hashes", "commit deadbee")
 
+    # REQ-FACT-008
     def test_past_date(self):
         self.handoff("finish by 2020-01-01.")
         self.assertFact("pastDates", "by 2020-01-01")
 
+    # REQ-FACT-009
     def test_waits_on_done(self):
         self.handoff("build it after beta.")
         self.assertFact("waitsOnDone", "waits on beta")
 
+    # REQ-FACT-010
     def test_pointers(self):
         self.handoff("see `code:README.md#Usage`.")
         self.assertEqual(self.facts().returncode, 0, self.facts().stdout)
@@ -622,6 +735,7 @@ class FactsTest(ProjectTest):
         self.edit("projects/alpha/README.md", "`code:README.md#Install`", "`code:docs/x.md`")
         self.assertFact("pointers", "no such file")
 
+    # REQ-FACT-010
     def test_pointer_branch(self):
         self.code_git("checkout", "-q", "-b", "next")
         (self.clone / "NEXT.md").write_text("# next\n")
@@ -633,6 +747,7 @@ class FactsTest(ProjectTest):
         self.write("pm.conf", (self.root / "pm.conf").read_text() + "\tpointerBranch = next\n")
         self.assertNotIn("[pointers]", self.facts().stdout)
 
+    # REQ-FACT-002
     def test_remote_only_branch(self):
         self.code_git("worktree", "remove", str(self.worktree))
         self.code_git("branch", "-q", "-D", "alpha-build")
@@ -643,18 +758,29 @@ class FactsTest(ProjectTest):
         self.code_git("fetch", "-q", "--prune")
         self.assertFact("worktrees", "no such branch")
 
+    # REQ-FACT-011
     def test_reference_dir(self):
         self.write("inventory/hosts.md", "# Hosts\n\nLease runs until 2020-01-01.\n")
         self.assertNotIn("[pastDates]", self.facts().stdout)
         self.write("pm.conf", (self.root / "pm.conf").read_text().replace("[meta]\n", "[meta]\n\treference = inventory\n"))
         self.assertFact("pastDates", "inventory/hosts.md:3: past date")
 
+    # REQ-FACT-011
+    def test_history_is_not_current(self):
+        self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n## Decisions\n\nRan until 2020-01-01, then `deadbee`.\n")
+        self.edit("projects/alpha/README.md", "## Tasks\n", "## Tasks\n\n- [x] Done by 2020-01-01 in `deadbee`.\n")
+        result = self.facts()
+        self.assertNotIn("[pastDates]", result.stdout)
+        self.assertNotIn("[hashes]", result.stdout)
+
+    # REQ-FACT-012
     def test_no_clone_is_skipped(self):
         shutil.rmtree(self.clone)
         result = self.facts()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("no clone of code", result.stdout)
 
+    # REQ-CTX-004
     def test_dirty_branch(self):
         self.commit_local()
         self.assertEqual(pm("dirty", cwd=self.root).stdout, "")
@@ -678,11 +804,13 @@ class LockTest(ProjectTest):
         return subprocess.run([sys.executable, str(PM), command], cwd=self.root,
                               capture_output=True, text=True, env=env)
 
+    # REQ-LOCK-002
     def test_tool_session_without_pm_session(self):
         self.assertEqual(self.lock("lock", "s1", var="CLAUDE_CODE_SESSION_ID").returncode, 0)
         self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
         self.assertEqual(self.lock("unlock", "s1").returncode, 0)
 
+    # REQ-LOCK-001
     def test_lock_and_unlock(self):
         self.assertEqual(self.lock("lock", "s1").returncode, 0)
         self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
@@ -690,6 +818,7 @@ class LockTest(ProjectTest):
         self.assertEqual(self.lock("unlock", "s1").returncode, 0)
         self.assertFalse((self.root / ".gitlock").exists())
 
+    # REQ-LOCK-001
     def test_another_holder(self):
         self.lock("lock", "s1")
         self.assertEqual(self.lock("lock", "s2").returncode, 1)
@@ -721,22 +850,27 @@ class DevTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 
+    # REQ-DEV-001
     def test_checkout(self):
         plugin = self.tmp / "agentic-project-manager"
         self.assertTrue(self.dev(plugin, git_root=plugin).startswith("development:"))
 
+    # REQ-DEV-001
     def test_not_a_checkout(self):
         self.assertTrue(self.dev(self.tmp / "pm").startswith("release:"))
 
+    # REQ-DEV-001
     def test_plugin_cache(self):
         plugin = self.tmp / "plugins" / "cache" / "market" / "pm" / "0.1.0"
         self.assertTrue(self.dev(plugin, git_root=plugin).startswith("release:"))
 
+    # REQ-DEV-001
     def test_subdirectory_of_a_checkout(self):
         plugin = self.tmp / "monorepo" / "pm"
         plugin.mkdir(parents=True)
         self.assertTrue(self.dev(plugin, git_root=plugin.parent).startswith("unsure:"))
 
+    # REQ-DEV-002
     def test_recorded_answer(self):
         plugin = self.tmp / "monorepo" / "pm"
         plugin.mkdir(parents=True)
