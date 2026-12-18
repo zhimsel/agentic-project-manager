@@ -242,6 +242,8 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 | `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
 | `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it.                                                                                             |
 
+When the session-start hook couldn't export `PM_SESSION` (the first pilot hit this), `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
+
 More rules move from prose into hooks or checks as they prove necessary, not up front.
 
 ## Core rules (injected)

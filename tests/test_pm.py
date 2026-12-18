@@ -609,10 +609,16 @@ class FactsTest(ProjectTest):
 
 
 class LockTest(ProjectTest):
-    def lock(self, command, session):
-        env = {**os.environ, "PM_SESSION": session}
+    def lock(self, command, session, var="PM_SESSION"):
+        env = {k: v for k, v in os.environ.items() if k not in ("PM_SESSION", "CLAUDE_CODE_SESSION_ID")}
+        env[var] = session
         return subprocess.run([sys.executable, str(PM), command], cwd=self.root,
                               capture_output=True, text=True, env=env)
+
+    def test_tool_session_without_pm_session(self):
+        self.assertEqual(self.lock("lock", "s1", var="CLAUDE_CODE_SESSION_ID").returncode, 0)
+        self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
+        self.assertEqual(self.lock("unlock", "s1").returncode, 0)
 
     def test_lock_and_unlock(self):
         self.assertEqual(self.lock("lock", "s1").returncode, 0)

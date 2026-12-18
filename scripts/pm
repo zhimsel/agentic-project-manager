@@ -804,12 +804,17 @@ def cmd_dirty(args):
 
 
 LOCK = ".gitlock"
+# Where a session's id reaches its shell commands: PM_SESSION from the adapter's
+# session-start hook, else the agent tool's own variable, for when the hook couldn't
+# export it. The hooks compare a lock's holder with the same id.
+SESSION_VARS = ("PM_SESSION", "CLAUDE_CODE_SESSION_ID")
 
 
 def lock_owner():
-    # PM_SESSION is set per session by the agent tool's adapter, so two sessions
-    # of one person on one machine still hold distinct locks.
-    return os.environ.get("PM_SESSION") or f"{getpass.getuser()}@{socket.gethostname()}"
+    # A session id keeps two sessions of one person on one machine apart;
+    # user@host is only for a shell outside any agent session.
+    session = next((os.environ[v] for v in SESSION_VARS if os.environ.get(v)), None)
+    return session or f"{getpass.getuser()}@{socket.gethostname()}"
 
 
 def checkout_root(path):
