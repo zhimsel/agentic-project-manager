@@ -132,6 +132,17 @@ class PreToolUseTest(HookTest):
         self.assertIsNone(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree",
                                                       cwd=str(self.code))))
 
+    # REQ-HOOK-005
+    def test_enter_worktree_allowed_by_setting(self):
+        conf = self.root / "pm.conf"
+        conf.write_text(conf.read_text() + "[worktrees]\n\tswitch = true\n")
+        self.assertIsNone(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree")))
+        (self.root / "pm.local.conf").write_text("[worktrees]\n\tswitch = false\n")
+        self.assertEqual(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree")), "deny")
+        core = (REPO / "rules" / "core.md").read_text()
+        self.assertIn("`worktrees.switch`", core)
+        self.assertIn("switch back before editing the meta", core)
+
 
 class GitTargetsTest(unittest.TestCase):
     # REQ-LOCK-004

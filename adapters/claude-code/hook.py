@@ -37,6 +37,18 @@ def pm_root(cwd):
     return None
 
 
+def switch_allowed(root):
+    """`worktrees.switch` from pm.local.conf, else pm.conf; off unless set true."""
+    for name in ("pm.local.conf", "pm.conf"):
+        f = root / name
+        if f.is_file():
+            out = subprocess.run(["git", "config", "-f", str(f), "--type", "bool", "worktrees.switch"],
+                                 capture_output=True, text=True)
+            if out.returncode == 0:
+                return out.stdout.strip() == "true"
+    return False
+
+
 def emit(event, **fields):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": event, **fields}}))
 
@@ -132,10 +144,11 @@ def git_targets(command, cwd):
 def pre_tool_use(data):
     tool, cwd = data.get("tool_name"), data.get("cwd", ".")
     if tool == "EnterWorktree":
-        if pm_root(cwd):
+        root = pm_root(cwd)
+        if root and not switch_allowed(root):
             emit("PreToolUse", permissionDecision="deny", permissionDecisionReason=(
-                "pm: switching this session into a worktree blocks edits to the meta; "
-                "work in the worktree by absolute path instead."))
+                "pm: switching this session into a worktree blocks edits to the meta, and this project "
+                "doesn't allow it (worktrees.switch); work in the worktree by absolute path instead."))
         return 0
     if tool != "Bash":
         return 0

@@ -109,7 +109,7 @@ Requirements for developing the plugin itself.
 - **REQ-HOOK-002** Session start: when a session starts in a project, the hook MUST inject `pm context` and export the session id as `PM_SESSION`.
 - **REQ-HOOK-003** Manual compact: when the user compacts with unrecorded work, the hook MUST block once, and let the next compact through.
 - **REQ-HOOK-004** Automatic compact: the hook MUST NOT block an automatic compaction.
-- **REQ-HOOK-005** Worktree switch: while in a pm project, switching the session's directory into a worktree MUST be denied.
+- **REQ-HOOK-005** Worktree switch: where `worktrees.switch` is off (the default), switching the session's directory into a worktree MUST be denied in a pm project; where it's on, the switch MUST be allowed, and the core rules MUST say to switch back before editing the meta.
 
 ## Git lock (LOCK)
 

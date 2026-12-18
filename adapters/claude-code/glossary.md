@@ -12,7 +12,7 @@ The pm skills and rules use generic terms; in Claude Code they mean:
 | the session's start state       | the git status Claude Code gives the session at its start (its first "Recent commits" line)                             |
 | the plugin root                 | `${CLAUDE_PLUGIN_ROOT}`                                                                                                 |
 | memory                          | auto-memory (`~/.claude/projects/<cwd, slashes as dashes>/memory/`): an inbox only; promote it to files, then delete it |
-| switch the session's directory  | the `EnterWorktree` tool: don't use it in a pm session                                                                  |
+| switch the session's directory  | the `EnterWorktree` tool (`ExitWorktree` to switch back); denied unless `worktrees.switch` is on                        |
 | the tool's project config       | `.claude/` in the project: `skills/`, `commands/`, hooks in `settings.json`                                             |
 | the tool's plugin settings      | `enabledPlugins`, `extraKnownMarketplaces` in `.claude/settings.json`; `--plugin-dir` for one session                   |
 | the tool's instructions file    | `CLAUDE.md` (current Claude Code also loads `AGENTS.md`)                                                                |

@@ -92,6 +92,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	reference = reference      ; the shared reference directory, if it can't be called reference/
 [worktrees]
 	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
+	switch = false             ; may sessions switch their directory into a code worktree (pm.local.conf may override)
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
@@ -245,7 +246,7 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 | `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                                                                                                                        |
 | `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                                                                                                                        |
 | `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
-| `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it.                                                                                             |
+| `PreToolUse` (`EnterWorktree`)                                | Deny unless `worktrees.switch` is on: switching the session's directory blocks edits to the meta. Where it's on, the core rules say to switch back before editing the meta.                                                                   |
 
 When the session-start hook couldn't export `PM_SESSION` (the first pilot hit this), `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
 
