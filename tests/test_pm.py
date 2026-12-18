@@ -209,7 +209,7 @@ class DecisionsTest(ProjectTest):
         self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n" + "".join(f"- {l}\n" for l in index)
                    + "\n## Decisions\n" + "".join(f"\n### {e}\n\nWhy.\n" for e in entries))
 
-    # REQ-CHK-014 REQ-MULTI-001
+    # REQ-CHK-014 REQ-RULE-002
     def test_index_matches(self):
         self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
@@ -224,7 +224,7 @@ class DecisionsTest(ProjectTest):
         self.decisions(["[Old one](#old-one)"], [])
         self.assertIssue("decisions", "index links #old-one, which no entry has")
 
-    # REQ-CHK-014 REQ-MULTI-001
+    # REQ-CHK-014 REQ-RULE-002
     def test_duplicate_names(self):
         self.decisions(["[Flux](#flux)"], ["Flux", "Flux"])
         self.assertIssue("decisions", "'Flux' has the same name as line")
@@ -236,7 +236,7 @@ class BareIdsTest(ProjectTest):
         self.edit("AGENTS.md", "\n", "\nSee D3.\n")
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
 
-    # REQ-CHK-015 REQ-MULTI-001
+    # REQ-CHK-015 REQ-RULE-002
     def test_bare_ids(self):
         self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "bareIds"]\n\tpattern = [DW][0-9]{1,2}\n')
         self.edit("AGENTS.md", "\n", "\nDeploy from main (D3); [W2](x.md); `D4`; D21 and W9.\n")

@@ -103,7 +103,7 @@ class CodeTest(unittest.TestCase):
     def test_core_rules_size(self):
         self.assertLess(len((REPO / "rules" / "core.md").read_bytes()), 5000)
 
-    # REQ-MULTI-003
+    # REQ-PLAT-006
     def test_no_attribution(self):
         files = [*self.CODE, *CORE_FILES]
         for f in files:

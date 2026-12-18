@@ -39,7 +39,11 @@ ENTRIES = f"""# Release notes
 
 
 class RepoTest(unittest.TestCase):
-    # REQ-REL-001
+    # REQ-DEV-004
+    def test_changelog_points_to_its_rules(self):
+        self.assertRegex((REPO / "CHANGELOG.md").read_text(encoding="utf-8"), r"<!--[^>]*\"Releases\" in CONTRIBUTING\.md")
+
+    # REQ-DEV-003 REQ-DEV-004
     def test_repo_changelog_and_manifests_agree(self):
         """The newest released version is the plugin's version: the one users update on."""
         text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -48,11 +52,11 @@ class RepoTest(unittest.TestCase):
 
 
 class ParseTest(unittest.TestCase):
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_versions_newest_first(self):
         self.assertEqual(["1.1.0", "1.0.0"], changelog.versions(ENTRIES))
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_notes_are_one_entry_with_its_link_definitions(self):
         body = changelog.notes(ENTRIES, "1.1.0")
         self.assertTrue(body.startswith("### Added"))
@@ -67,41 +71,41 @@ class CheckChangelogTest(unittest.TestCase):
     def check(self, text):
         return changelog.check_changelog(text, URL)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_good(self):
         self.assertEqual([], self.check(ENTRIES))
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_header_without_link_reference(self):
         errors = self.check(ENTRIES.replace("## [1.0.0]", "## 1.0.0"))
         self.assertTrue(any("header must be" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_missing_release_link(self):
         errors = self.check(ENTRIES.replace(f"[1.0.0]: {URL}/releases/tag/v1.0.0\n", ""))
         self.assertTrue(any("missing `[1.0.0]" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_wrong_release_link(self):
         errors = self.check(ENTRIES.replace("releases/tag/v1.0.0", "releases/tag/v1.0.1"))
         self.assertTrue(any("must link to" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_wrong_pr_link(self):
         errors = self.check(ENTRIES.replace("/pull/2", "/pull/3"))
         self.assertTrue(any("[#2]" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_duplicate_version(self):
         errors = self.check(ENTRIES.replace("## [1.0.0]", "## [1.1.0]"))
         self.assertTrue(any("appears twice" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_version_must_increase(self):
         errors = self.check(ENTRIES.replace("## [1.1.0]", "## [0.9.0]").replace("[1.1.0]:", "[0.9.0]:"))
         self.assertTrue(any("newest first" in e for e in errors), errors)
 
-    # REQ-REL-002
+    # REQ-DEV-004
     def test_unreleased_alone_is_fine(self):
         self.assertEqual([], self.check("# Release notes\n\n[_UNRELEASED CHANGES_][Unreleased]\n"))
 
@@ -119,25 +123,25 @@ class CheckManifestsTest(unittest.TestCase):
         change(data)
         path.write_text(json.dumps(data), encoding="utf-8")
 
-    # REQ-REL-001
+    # REQ-DEV-003
     def test_matching_version(self):
         self.edit("plugin.json", lambda d: d.update(version="1.1.0"))
         self.assertEqual([], changelog.check_manifests(ENTRIES, self.root))
 
-    # REQ-REL-001
+    # REQ-DEV-003
     def test_plugin_version_behind_the_changelog(self):
         self.edit("plugin.json", lambda d: d.update(version="1.0.0"))
         errors = changelog.check_manifests(ENTRIES, self.root)
         self.assertTrue(any("plugin.json" in e and "1.1.0" in e for e in errors), errors)
 
-    # REQ-REL-001
+    # REQ-DEV-003
     def test_marketplace_must_not_repeat_the_version(self):
         self.edit("plugin.json", lambda d: d.update(version="1.1.0"))
         self.edit("marketplace.json", lambda d: d["plugins"][0].update(version="1.1.0"))
         errors = changelog.check_manifests(ENTRIES, self.root)
         self.assertTrue(any("marketplace.json" in e for e in errors), errors)
 
-    # REQ-REL-001
+    # REQ-DEV-003
     def test_nothing_released_yet(self):
         self.assertEqual([], changelog.check_manifests("# Release notes\n", self.root))
 
