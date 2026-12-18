@@ -586,6 +586,33 @@ class FactsTest(ProjectTest):
         self.edit("projects/alpha/README.md", "`code:README.md#Install`", "`code:docs/x.md`")
         self.assertFact("pointers", "no such file")
 
+    def test_pointer_branch(self):
+        self.code_git("checkout", "-q", "-b", "next")
+        (self.clone / "NEXT.md").write_text("# next\n")
+        self.code_git("add", "NEXT.md")
+        self.code_git("commit", "-qm", "next")
+        self.code_git("push", "-q", "-u", "origin", "next")
+        self.handoff("see `code:NEXT.md`.")
+        self.assertFact("pointers", "no such file on code's main")
+        self.write("pm.conf", (self.root / "pm.conf").read_text() + "\tpointerBranch = next\n")
+        self.assertNotIn("[pointers]", self.facts().stdout)
+
+    def test_remote_only_branch(self):
+        self.code_git("worktree", "remove", str(self.worktree))
+        self.code_git("branch", "-q", "-D", "alpha-build")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("only on the remote here", result.stdout)
+        self.code_git("push", "-q", "origin", "--delete", "alpha-build")
+        self.code_git("fetch", "-q", "--prune")
+        self.assertFact("worktrees", "no such branch")
+
+    def test_reference_dir(self):
+        self.write("inventory/hosts.md", "# Hosts\n\nLease runs until 2020-01-01.\n")
+        self.assertNotIn("[pastDates]", self.facts().stdout)
+        self.write("pm.conf", (self.root / "pm.conf").read_text().replace("[meta]\n", "[meta]\n\treference = inventory\n"))
+        self.assertFact("pastDates", "inventory/hosts.md:3: past date")
+
     def test_no_clone_is_skipped(self):
         shutil.rmtree(self.clone)
         result = self.facts()

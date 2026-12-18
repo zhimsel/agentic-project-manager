@@ -19,7 +19,7 @@ It doesn't do subproject work: that runs in its own session (`/pm:project <name>
 3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (under `local.root`) and log its default branch, plus the commits of each `open` row in the subprojects' `## Branches` tables not yet on it.
    Flag work `STATUS.md` doesn't reflect yet, unpushed or long-unmerged branches, and pending `fixup!`/`squash!` commits.
 4. Pending doc updates (external docs on): the `## Doc updates` sections of `projects/*/README.md`, skipping "None pending".
-5. Dated items: search `projects/`, `reference/` and `TODO.md` for dates from today to about six weeks out.
+5. Dated items: search `projects/`, the reference directory (`reference/`, or `meta.reference`) and `TODO.md` for dates from today to about six weeks out.
    Drop past and settled ones; flag a date a newer note contradicts.
 6. Open lessons in `.pm/lessons.md`, if any.
 7. Report in about 25 lines:

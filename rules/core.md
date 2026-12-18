@@ -21,7 +21,7 @@ These rules apply to every session in it; the project's own rules are in its `AG
 - Files hold current state, git holds history: handoffs are rewritten snapshots, a `STATUS.md` row is one line of state plus the next step, a done task is one line.
 - Cite names, branches, files and tags, not bare IDs or short hashes (rebases orphan hashes); a decision is cited by its short name.
 - No requester or date notes in prose ("(Alex, 2026-12-13)"): git has who and when; state the reason instead.
-- Where a rule goes: always-apply rules in `AGENTS.md`, one domain's procedure in a skill overlay (`.pm/overlays/<skill>.md`) or a subproject README, shared reference in `reference/`.
+- Where a rule goes: always-apply rules in `AGENTS.md`, one domain's procedure in a skill overlay (`.pm/overlays/<skill>.md`) or a subproject README, shared reference in `reference/` (or the directory `meta.reference` in `pm.conf` names).
 - Bulky output (command dumps, listings) goes to gitignored `raw/` or to a delegated session; only distilled results enter the context or committed files.
 - Pull the meta before a checkpoint, so two people's checkpoints of one subproject don't conflict.
 - Push the meta only as `meta.push` in `pm.conf` allows; push a code repo's default branch only as its `repo.<name>.push` allows.

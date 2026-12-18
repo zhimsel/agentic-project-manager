@@ -232,6 +232,10 @@ class Repos:
     def default_branch(self, name):
         return self.get(name, "defaultBranch", "main")
 
+    def pointer_branch(self, name):
+        # Docs may land on a long-lived integration branch before the default one.
+        return self.get(name, "pointerBranch") or self.default_branch(name)
+
     def fetch(self, name):
         if name not in self._fetched:
             clone = self.clone(name)
@@ -246,9 +250,9 @@ class Repos:
                 return out.stdout.strip()
         return None
 
-    def main_ref(self, name):
+    def pointer_ref(self, name):
         clone = self.clone(name)
-        branch = self.default_branch(name)
+        branch = self.pointer_branch(name)
         return self.ref(clone, branch) or branch if clone else None
 
 
@@ -257,12 +261,18 @@ def count(clone, spec):
     return int(out.stdout) if out.returncode == 0 else 0
 
 
-def current_text(root, readmes):
-    """(file, line number, text) of what claims to be current: STATUS.md, reference/,
-    and each README's Status and Depends lines, handoff notes and open tasks.
+def reference_dir(root, config):
+    """The shared reference directory: `reference/`, or what `meta.reference` names
+    (a project whose reference is linked from outside the meta can't move it)."""
+    return root / config.get("meta.reference", "reference")
+
+
+def current_text(root, config, readmes):
+    """(file, line number, text) of what claims to be current: STATUS.md, the reference
+    directory, and each README's Status and Depends lines, handoff notes and open tasks.
     Done tasks and decisions are history, so they're left out."""
     out = []
-    files = [root / "STATUS.md", *sorted((root / "reference").rglob("*.md"))]
+    files = [root / "STATUS.md", *sorted(reference_dir(root, config).rglob("*.md"))]
     for f in files:
         out += [(f, n, l) for n, l in enumerate(read_lines(f), 1)]
     for f, lines in readmes.items():
@@ -299,7 +309,11 @@ def check_facts(root, report, repos, readmes, statuses):
             if not repos.fetch(repo):
                 print(f"NOTE: couldn't fetch {repo}; remote checks may be stale")
             if git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=clone, check=False).returncode:
-                report("worktrees", f"{where}: no such branch in {clone}")
+                # Work from another machine may live only on the remote; nothing local to check.
+                if repos.ref(clone, branch):
+                    print(f"NOTE: {where}: only on the remote here; worktree checks skipped")
+                else:
+                    report("worktrees", f"{where}: no such branch in {clone} or its remote")
                 continue
             current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
             path = clone if current == branch else repos.worktree(repo, branch)
@@ -328,7 +342,7 @@ def check_facts(root, report, repos, readmes, statuses):
             if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
                 report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
 
-    text = current_text(root, readmes)
+    text = current_text(root, report.config, readmes)
     clones = [c for c in (repos.clone(r) for r in repos.names) if c] + [root]
     for f, n, line in text:
         for h in re.findall(r"`([0-9a-f]{7,40})`", line):
@@ -352,12 +366,12 @@ def check_facts(root, report, repos, readmes, statuses):
             for n, line in enumerate(read_lines(f), 1):
                 for repo, path, heading in pointer.findall(line):
                     where = f"{f.relative_to(root)}:{n}: `{repo}:{path}`"
-                    ref = repos.main_ref(repo)
+                    ref = repos.pointer_ref(repo)
                     if ref is None:
                         continue
                     shown = git("show", f"{ref}:{path}", cwd=repos.clone(repo), check=False)
                     if shown.returncode:
-                        report("pointers", f"{where}: no such file on {repo}'s {repos.default_branch(repo)}")
+                        report("pointers", f"{where}: no such file on {repo}'s {repos.pointer_branch(repo)}")
                     elif heading and not any(
                         re.fullmatch(r"#+\s+" + re.escape(heading) + r"\s*", l, re.I) for l in shown.stdout.splitlines()
                     ):
