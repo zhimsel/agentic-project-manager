@@ -255,12 +255,14 @@ Kept to about 3 KB, since every session pays for them:
 
 - Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
 - Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
+  Refresh and hand off before a clear; a fresh session that has to ask means the checkpoint missed something; rule changes reach running sessions through `/pm:refresh`.
 - Inside the meta, "project" and "subproject" mean the same thing (one workstream with its own README) unless the whole project is meant.
 - Files hold current state, git holds history: snapshot handoffs, one-line dashboard rows, one-line done tasks.
 - Cite names, branches, files and tags, not (only) bare IDs or short hashes.
 - No requester or date notes in prose; git has who and when.
 - Where a rule goes: always-apply in `AGENTS.md`, one domain's procedure in a skill or overlay, shared reference in `reference/`.
 - Git lock: `.gitlock` pauses local git operations from other sessions in a checkout. Used when doing git rebases, fast forwards, etc, to avoid two sessions clobbering each other.
+  Others wait with a background watcher; people lock too; a stale lock is the user's to remove.
 - Never rewrite history in a code repo unless asked; correct with `fixup!`/`amend!` commits.
 - Pull before a checkpoint, so two people's checkpoints of one subproject don't conflict. **[multi-user]**
 
