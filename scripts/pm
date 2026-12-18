@@ -45,6 +45,9 @@ CHECKS = {
     "links": {"level": "error"},
     "doneTasks": {"level": "note", "max": 2048},
     "branches": {"level": "error"},
+    "decisions": {"level": "error"},
+    # Off until a project sets the pattern of its old IDs (D27, W9): only it knows them.
+    "bareIds": {"level": "error", "pattern": None},
     # --facts only: claims of current state checked against the repos on this machine.
     "worktrees": {"level": "error"},
     "remoteBranch": {"level": "error"},
@@ -232,6 +235,10 @@ class Repos:
     def default_branch(self, name):
         return self.get(name, "defaultBranch", "main")
 
+    def pointer_branch(self, name):
+        # Docs may land on a long-lived integration branch before the default one.
+        return self.get(name, "pointerBranch") or self.default_branch(name)
+
     def fetch(self, name):
         if name not in self._fetched:
             clone = self.clone(name)
@@ -246,9 +253,9 @@ class Repos:
                 return out.stdout.strip()
         return None
 
-    def main_ref(self, name):
+    def pointer_ref(self, name):
         clone = self.clone(name)
-        branch = self.default_branch(name)
+        branch = self.pointer_branch(name)
         return self.ref(clone, branch) or branch if clone else None
 
 
@@ -257,12 +264,18 @@ def count(clone, spec):
     return int(out.stdout) if out.returncode == 0 else 0
 
 
-def current_text(root, readmes):
-    """(file, line number, text) of what claims to be current: STATUS.md, reference/,
-    and each README's Status and Depends lines, handoff notes and open tasks.
+def reference_dir(root, config):
+    """The shared reference directory: `reference/`, or what `meta.reference` names
+    (a project whose reference is linked from outside the meta can't move it)."""
+    return root / config.get("meta.reference", "reference")
+
+
+def current_text(root, config, readmes):
+    """(file, line number, text) of what claims to be current: STATUS.md, the reference
+    directory, and each README's Status and Depends lines, handoff notes and open tasks.
     Done tasks and decisions are history, so they're left out."""
     out = []
-    files = [root / "STATUS.md", *sorted((root / "reference").rglob("*.md"))]
+    files = [root / "STATUS.md", *sorted(reference_dir(root, config).rglob("*.md"))]
     for f in files:
         out += [(f, n, l) for n, l in enumerate(read_lines(f), 1)]
     for f, lines in readmes.items():
@@ -299,7 +312,11 @@ def check_facts(root, report, repos, readmes, statuses):
             if not repos.fetch(repo):
                 print(f"NOTE: couldn't fetch {repo}; remote checks may be stale")
             if git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=clone, check=False).returncode:
-                report("worktrees", f"{where}: no such branch in {clone}")
+                # Work from another machine may live only on the remote; nothing local to check.
+                if repos.ref(clone, branch):
+                    print(f"NOTE: {where}: only on the remote here; worktree checks skipped")
+                else:
+                    report("worktrees", f"{where}: no such branch in {clone} or its remote")
                 continue
             current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
             path = clone if current == branch else repos.worktree(repo, branch)
@@ -328,7 +345,7 @@ def check_facts(root, report, repos, readmes, statuses):
             if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
                 report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
 
-    text = current_text(root, readmes)
+    text = current_text(root, report.config, readmes)
     clones = [c for c in (repos.clone(r) for r in repos.names) if c] + [root]
     for f, n, line in text:
         for h in re.findall(r"`([0-9a-f]{7,40})`", line):
@@ -352,12 +369,12 @@ def check_facts(root, report, repos, readmes, statuses):
             for n, line in enumerate(read_lines(f), 1):
                 for repo, path, heading in pointer.findall(line):
                     where = f"{f.relative_to(root)}:{n}: `{repo}:{path}`"
-                    ref = repos.main_ref(repo)
+                    ref = repos.pointer_ref(repo)
                     if ref is None:
                         continue
                     shown = git("show", f"{ref}:{path}", cwd=repos.clone(repo), check=False)
                     if shown.returncode:
-                        report("pointers", f"{where}: no such file on {repo}'s {repos.default_branch(repo)}")
+                        report("pointers", f"{where}: no such file on {repo}'s {repos.pointer_branch(repo)}")
                     elif heading and not any(
                         re.fullmatch(r"#+\s+" + re.escape(heading) + r"\s*", l, re.I) for l in shown.stdout.splitlines()
                     ):
@@ -494,8 +511,66 @@ def run_checks(root, report, facts=False):
                 if not (base / target.lstrip("/")).exists():
                     report("links", f"{f.relative_to(root)}: broken link '{link}'")
 
+    check_decisions(root, report)
+    check_bare_ids(root, report)
+
     if facts:
         check_facts(root, report, repos, readmes, statuses)
+
+
+def anchor(heading):
+    """The anchor a Markdown renderer gives a heading (GitHub's rules)."""
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def check_decisions(root, report):
+    """DECISIONS.md: entry names are unique, and the index lists exactly the entries."""
+    lines = read_lines(root / "DECISIONS.md")
+    if not report.on("decisions") or not lines:
+        return
+    entries, on = {}, False
+    for n, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            on = line.rstrip() == "## Decisions"
+        elif line.startswith("### ") and on:
+            name = anchor(line[4:])
+            if name in entries:
+                report("decisions", f"DECISIONS.md:{n}: '{line[4:].strip()}' has the same name as line {entries[name]}")
+            entries.setdefault(name, n)
+    index = [t for l in section(lines, "## Index") for t in re.findall(r"\]\(#([^)\s]+)\)", l)]
+    for target in dict.fromkeys(index):
+        if target not in entries:
+            report("decisions", f"DECISIONS.md: index links #{target}, which no entry has")
+    for name, n in entries.items():
+        if name not in index:
+            report("decisions", f"DECISIONS.md:{n}: entry isn't in the index")
+
+
+def check_bare_ids(root, report):
+    """IDs cited alone (`D27`) in the files every session reads, by `check.bareIds.pattern`.
+
+    An ID next to its name counts: inside parentheses or link text. Headings, code spans
+    and table rows keyed by the ID are skipped; topic files may define their own IDs."""
+    pattern = check_setting(report.config, "bareIds", "pattern")
+    if not pattern or not report.on("bareIds"):
+        return
+    try:
+        bare = re.compile(rf"\b(?:{pattern})\b")
+    except re.error as e:
+        raise SystemExit(f"pm: {CONFIG}: check.bareIds.pattern: {e}")
+    files = [root / f for f in ("AGENTS.md", "STATUS.md", "TODO.md", "DECISIONS.md")]
+    files += sorted((root / "projects").glob("*/README.md")) + sorted((root / ".pm" / "overlays").glob("*.md"))
+    for f in files:
+        for n, line in enumerate(read_lines(f), 1):
+            if line.startswith("#") or bare.match(line.strip().strip("|").strip()):
+                continue
+            text = re.sub(r"`[^`]*`", "", line)
+            while re.search(r"\([^()]*\)", text):
+                text = re.sub(r"\([^()]*\)", "", text)
+            text = re.sub(r"\[[^\]]*\]", "", text)
+            for m in bare.finditer(text):
+                report("bareIds", f"{f.relative_to(root)}:{n}: {m.group(0)} cited alone; add its name")
 
 
 def cmd_init(args):
@@ -804,12 +879,17 @@ def cmd_dirty(args):
 
 
 LOCK = ".gitlock"
+# Where a session's id reaches its shell commands: PM_SESSION from the adapter's
+# session-start hook, else the agent tool's own variable, for when the hook couldn't
+# export it. The hooks compare a lock's holder with the same id.
+SESSION_VARS = ("PM_SESSION", "CLAUDE_CODE_SESSION_ID")
 
 
 def lock_owner():
-    # PM_SESSION is set per session by the agent tool's adapter, so two sessions
-    # of one person on one machine still hold distinct locks.
-    return os.environ.get("PM_SESSION") or f"{getpass.getuser()}@{socket.gethostname()}"
+    # A session id keeps two sessions of one person on one machine apart;
+    # user@host is only for a shell outside any agent session.
+    session = next((os.environ[v] for v in SESSION_VARS if os.environ.get(v)), None)
+    return session or f"{getpass.getuser()}@{socket.gethostname()}"
 
 
 def checkout_root(path):

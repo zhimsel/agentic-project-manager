@@ -37,7 +37,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   Skill changelogs are dropped (git keeps them); a review skill's last run date goes to `.pm/self-review-log.md`.
 - **Checks and hooks:** a check script gives way to `pm check`; map each of its checks by name to the `pm check` check that covers it, or list it under `## Dropped`, and keep the script for those, or record a lesson upstream (core rules, "Skills improve themselves").
   Hooks that duplicate the plugin's (session start, pre-compact, git lock) are removed.
-- **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name.
+- **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name; if the project still uses other IDs (steps, review items), set `check.bareIds.pattern` in `pm.conf` so none is cited alone.
   Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
   A superseded decision is folded into the one that replaced it.
   Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.

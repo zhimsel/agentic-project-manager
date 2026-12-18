@@ -168,6 +168,42 @@ class CheckTest(ProjectTest):
         self.assertIn("NOTE: uncommitted changes", self.check().stdout)
 
 
+class DecisionsTest(ProjectTest):
+    def decisions(self, index, entries):
+        self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n" + "".join(f"- {l}\n" for l in index)
+                   + "\n## Decisions\n" + "".join(f"\n### {e}\n\nWhy.\n" for e in entries))
+
+    def test_index_matches(self):
+        self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_entry_not_in_index(self):
+        self.decisions([], ["Deploy from main (2026-11-29)"])
+        self.assertIssue("decisions", "DECISIONS.md:8: entry isn't in the index")
+
+    def test_index_without_entry(self):
+        self.decisions(["[Old one](#old-one)"], [])
+        self.assertIssue("decisions", "index links #old-one, which no entry has")
+
+    def test_duplicate_names(self):
+        self.decisions(["[Flux](#flux)"], ["Flux", "Flux"])
+        self.assertIssue("decisions", "'Flux' has the same name as line")
+
+
+class BareIdsTest(ProjectTest):
+    def test_off_without_pattern(self):
+        self.edit("AGENTS.md", "\n", "\nSee D3.\n")
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_bare_ids(self):
+        self.write("pm.conf", (self.root / "pm.conf").read_text() + '[check "bareIds"]\n\tpattern = [DW][0-9]{1,2}\n')
+        self.edit("AGENTS.md", "\n", "\nDeploy from main (D3); [W2](x.md); `D4`; D21 and W9.\n")
+        result = self.check()
+        self.assertIn("D21 cited alone", result.stdout)
+        self.assertIn("W9 cited alone", result.stdout)
+        self.assertNotRegex(result.stdout, r"(D3|W2|D4) cited")
+
+
 class LevelTest(ProjectTest):
     def setUp(self):
         super().setUp()
@@ -586,6 +622,33 @@ class FactsTest(ProjectTest):
         self.edit("projects/alpha/README.md", "`code:README.md#Install`", "`code:docs/x.md`")
         self.assertFact("pointers", "no such file")
 
+    def test_pointer_branch(self):
+        self.code_git("checkout", "-q", "-b", "next")
+        (self.clone / "NEXT.md").write_text("# next\n")
+        self.code_git("add", "NEXT.md")
+        self.code_git("commit", "-qm", "next")
+        self.code_git("push", "-q", "-u", "origin", "next")
+        self.handoff("see `code:NEXT.md`.")
+        self.assertFact("pointers", "no such file on code's main")
+        self.write("pm.conf", (self.root / "pm.conf").read_text() + "\tpointerBranch = next\n")
+        self.assertNotIn("[pointers]", self.facts().stdout)
+
+    def test_remote_only_branch(self):
+        self.code_git("worktree", "remove", str(self.worktree))
+        self.code_git("branch", "-q", "-D", "alpha-build")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("only on the remote here", result.stdout)
+        self.code_git("push", "-q", "origin", "--delete", "alpha-build")
+        self.code_git("fetch", "-q", "--prune")
+        self.assertFact("worktrees", "no such branch")
+
+    def test_reference_dir(self):
+        self.write("inventory/hosts.md", "# Hosts\n\nLease runs until 2020-01-01.\n")
+        self.assertNotIn("[pastDates]", self.facts().stdout)
+        self.write("pm.conf", (self.root / "pm.conf").read_text().replace("[meta]\n", "[meta]\n\treference = inventory\n"))
+        self.assertFact("pastDates", "inventory/hosts.md:3: past date")
+
     def test_no_clone_is_skipped(self):
         shutil.rmtree(self.clone)
         result = self.facts()
@@ -609,10 +672,16 @@ class FactsTest(ProjectTest):
 
 
 class LockTest(ProjectTest):
-    def lock(self, command, session):
-        env = {**os.environ, "PM_SESSION": session}
+    def lock(self, command, session, var="PM_SESSION"):
+        env = {k: v for k, v in os.environ.items() if k not in ("PM_SESSION", "CLAUDE_CODE_SESSION_ID")}
+        env[var] = session
         return subprocess.run([sys.executable, str(PM), command], cwd=self.root,
                               capture_output=True, text=True, env=env)
+
+    def test_tool_session_without_pm_session(self):
+        self.assertEqual(self.lock("lock", "s1", var="CLAUDE_CODE_SESSION_ID").returncode, 0)
+        self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
+        self.assertEqual(self.lock("unlock", "s1").returncode, 0)
 
     def test_lock_and_unlock(self):
         self.assertEqual(self.lock("lock", "s1").returncode, 0)

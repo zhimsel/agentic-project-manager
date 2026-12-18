@@ -44,7 +44,7 @@ TODO.md              small items with no subproject home
 projects/
   <name>/README.md   one per subproject, from the template
   <name>/*.md        topic files
-reference/           optional shared reference (inventories, query recipes)
+reference/           optional shared reference (inventories, query recipes); meta.reference renames it
 .pm/
   overlays/<skill>.md   project additions to a plugin skill
   lessons.md            lessons inbox
@@ -87,6 +87,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
+	reference = reference      ; the shared reference directory, if it can't be called reference/
 [worktrees]
 	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
 [repo "infra"]
@@ -94,6 +95,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	defaultBranch = main
 	path = {root}/{name}       ; optional: the clone (pm.local.conf may override it per machine)
 	push = ask                 ; ask | always | never: pushes to the default branch
+	pointerBranch = main       ; optional: the branch `repo:path` pointers resolve on (default: defaultBranch)
 	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | note | off, for gradual adoption
 	level = error
@@ -101,8 +103,8 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [check "statusNotes"]
 	level = error
 	max = 250
-[check "bareHashes"]
-	level = note
+[check "bareIds"]              ; IDs cited alone in the files every session reads; off without a pattern
+	pattern = [DW][0-9]{1,2}   ; the project's old IDs; git-config rejects \d, so [0-9]
 [features]
 	coordinator = true
 	externalDocs = false       ; external docs the coordinator keeps current (see below)
@@ -132,14 +134,15 @@ Each project picks its layout: worktrees beside the clones (`{root}/{name}.{bran
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
 Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as notes, branches in the repos that no subproject claims.
 A repo with no clone on this machine is skipped with a note.
-It also checks text that claims to be current (`STATUS.md`, `reference/`, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch.
+It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
+An `open` branch that exists only on the remote (work from another machine) gets a note, not a `worktrees` issue.
 `pm dirty` adds `open` branches with uncommitted changes or unpushed commits.
 
 ## Decisions without numbers
 
 **[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
 A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
-A check enforces unique names and an index matching the entries.
+The `decisions` check enforces unique names and an index matching the entries; `bareIds` flags old IDs (decision numbers, step or review numbers) cited without their name, once a project sets their pattern.
 A decision that changes is edited in place, not superseded by a new entry: git keeps the history, and an append-only file bloats.
 
 ## Plugin repo layout
@@ -241,6 +244,8 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 | `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                                                                                                                        |
 | `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
 | `PreToolUse` (`EnterWorktree`)                                | Deny in `separate`/`branch` meta modes: switching the session's directory blocks edits to the meta. Matching this tool isn't documented; test it.                                                                                             |
+
+When the session-start hook couldn't export `PM_SESSION` (the first pilot hit this), `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
 
 More rules move from prose into hooks or checks as they prove necessary, not up front.
 
