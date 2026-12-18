@@ -43,4 +43,5 @@ A snapshot, rewritten at each checkpoint (not appended), about 10 lines (`pm che
 - **Waiting on:** <handle>: decisions or actions, if any (omit the line otherwise).
 - **Gotchas:** only what a fresh session would trip over.
 
+No date on the snapshot: the README's last commit dates it.
 Git keeps the history; lasting findings go in Decisions, Tasks, or a topic file beside this README.
