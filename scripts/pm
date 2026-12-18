@@ -29,7 +29,7 @@ REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
 # A closed subproject is compacted to its outcome, so it keeps different sections.
 DONE_SECTIONS = ("## Outcome", "## Decisions", "## Handoff notes")
 
-# Every check can be set to error, note or off in pm.conf ([check "<name>"] level = ...),
+# Every check can be set to error, info or off in pm.conf ([check "<name>"] level = ...),
 # so a project adopting pm can turn checks on gradually.
 CHECKS = {
     "readme": {"level": "error"},
@@ -43,7 +43,7 @@ CHECKS = {
     "todoDone": {"level": "error"},
     "todoLines": {"level": "error", "max": 500},
     "links": {"level": "error"},
-    "doneTasks": {"level": "note", "max": 2048},
+    "doneTasks": {"level": "info", "max": 2048},
     "branches": {"level": "error"},
     "decisions": {"level": "error"},
     # Off until a project sets the pattern of its old IDs (D27, W9): only it knows them.
@@ -54,7 +54,7 @@ CHECKS = {
     "unpushed": {"level": "error"},
     "behindBase": {"level": "error", "max": 50},
     "doneBranches": {"level": "error"},
-    "unclaimed": {"level": "note"},
+    "unclaimed": {"level": "info"},
     "pointers": {"level": "error"},
     "hashes": {"level": "error"},
     "pastDates": {"level": "error"},
@@ -124,8 +124,8 @@ class Report:
 
     def level(self, name):
         level = check_setting(self.config, name, "level")
-        if level not in ("error", "note", "off"):
-            raise SystemExit(f"pm: {CONFIG}: check.{name}.level must be error, note or off")
+        if level not in ("error", "info", "off"):
+            raise SystemExit(f"pm: {CONFIG}: check.{name}.level must be error, info or off")
         return level
 
     def max(self, name):
@@ -142,7 +142,7 @@ class Report:
             self.errors += 1
         self.found.setdefault(name, []).append(message)
         if self.echo:
-            print(f"{'ISSUE' if level == 'error' else 'NOTE'} [{name}]: {message}")
+            print(f"{'ISSUE' if level == 'error' else 'INFO'} [{name}]: {message}")
 
 
 def section(lines, heading):
@@ -307,14 +307,14 @@ def check_facts(root, report, repos, readmes, statuses):
                 report("doneBranches", f"{where}: open, but the subproject is done")
             clone = repos.clone(repo)
             if clone is None:
-                print(f"NOTE: {where}: no clone of {repo} on this machine; skipped")
+                print(f"INFO: {where}: no clone of {repo} on this machine; skipped")
                 continue
             if not repos.fetch(repo):
-                print(f"NOTE: couldn't fetch {repo}; remote checks may be stale")
+                print(f"INFO: couldn't fetch {repo}; remote checks may be stale")
             if git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=clone, check=False).returncode:
                 # Work from another machine may live only on the remote; nothing local to check.
                 if repos.ref(clone, branch):
-                    print(f"NOTE: {where}: only on the remote here; worktree checks skipped")
+                    print(f"INFO: {where}: only on the remote here; worktree checks skipped")
                 else:
                     report("worktrees", f"{where}: no such branch in {clone} or its remote")
                 continue
@@ -323,7 +323,7 @@ def check_facts(root, report, repos, readmes, statuses):
             listed = git("worktree", "list", "--porcelain", cwd=clone, check=False).stdout
             have = {Path(l[9:]).resolve() for l in listed.splitlines() if l.startswith("worktree ")}
             if path is None:
-                print(f"NOTE: {where}: set local.root in {LOCAL_CONFIG} to check its worktree")
+                print(f"INFO: {where}: set local.root in {LOCAL_CONFIG} to check its worktree")
             elif path.resolve() not in have:
                 report("worktrees", f"{where}: no worktree at {path}")
             remote = repos.ref(clone, branch)
@@ -391,10 +391,10 @@ def cmd_check(args):
 
     dirty = git("status", "--porcelain", cwd=root, check=False).stdout.strip()
     if dirty:
-        print("NOTE: uncommitted changes:\n" + dirty)
+        print("INFO: uncommitted changes:\n" + dirty)
     ahead = git("rev-list", "--count", "@{upstream}..HEAD", cwd=root, check=False)
     if ahead.returncode == 0 and ahead.stdout.strip() != "0":
-        print(f"NOTE: {ahead.stdout.strip()} commit(s) not pushed")
+        print(f"INFO: {ahead.stdout.strip()} commit(s) not pushed")
 
     if report.errors:
         print(f"check: {report.errors} issue(s)")

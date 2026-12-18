@@ -99,7 +99,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	push = ask                 ; ask | always | never: pushes to the default branch
 	pointerBranch = main       ; optional: the branch `repo:path` pointers resolve on (default: defaultBranch)
 	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
-[check "handoffLines"]         ; level: error | note | off, for gradual adoption
+[check "handoffLines"]         ; level: error | info | off, for gradual adoption
 	level = error
 	max = 15
 [check "statusNotes"]
@@ -134,10 +134,10 @@ Worktree paths come from `worktrees.path` (or a repo's own `worktrees`) and `roo
 Placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo) and `{branch}`.
 Each project picks its layout: worktrees beside the clones (`{root}/{name}.{branch}`, the default) or gathered inside the meta (`{meta}/repos/{name}.{branch}`, gitignored there).
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
-Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as notes, branches in the repos that no subproject claims.
-A repo with no clone on this machine is skipped with a note.
+Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as info, branches in the repos that no subproject claims.
+A repo with no clone on this machine is skipped, reported as info.
 It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
-An `open` branch that exists only on the remote (work from another machine) gets a note, not a `worktrees` issue.
+An `open` branch that exists only on the remote (work from another machine) is reported as info, not as a `worktrees` issue.
 `pm dirty` adds `open` branches with uncommitted changes or unpushed commits.
 
 ## Decisions without numbers
@@ -217,7 +217,7 @@ Per-skill changelogs go: they cost tokens on every load, and git log holds the h
 `/pm:adopt` is read-only until the user approves: `pm adopt --survey` reads the project, and the plan is drafted outside it, in the user's state directory (`pm adopt --plan` prints the path), so nothing in the project changes before the go-ahead.
 The plan holds the survey, the interview's answers, the mapping (each existing file to its new place, or dropped, and why) and the steps, one commit each; a later session resumes from it instead of surveying again, re-surveying only what changed since.
 Once approved, the first steps commit the old state as is and move the plan into `.pm/adopt-plan.md`; every commit waits on the user's OK, and the last step deletes the plan.
-Checks that still fail are set to `level = note`, each with a task to tighten it, so adoption needn't be a big-bang rewrite.
+Checks that still fail are set to `level = info`, each with a task to tighten it, so adoption needn't be a big-bang rewrite.
 
 ### Self-improvement
 

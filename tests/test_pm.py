@@ -196,12 +196,12 @@ class CheckTest(ProjectTest):
         self.edit("projects/alpha/README.md", "- [x] Design it.", "- [x] " + "x" * 2100)
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("NOTE [doneTasks]:", result.stdout)
+        self.assertIn("INFO [doneTasks]:", result.stdout)
 
     # REQ-CHK-017
     def test_uncommitted_note(self):
         self.write("new.txt", "")
-        self.assertIn("NOTE: uncommitted changes", self.check().stdout)
+        self.assertIn("INFO: uncommitted changes", self.check().stdout)
 
 
 class DecisionsTest(ProjectTest):
@@ -257,10 +257,10 @@ class LevelTest(ProjectTest):
 
     # REQ-CHK-001
     def test_note_level(self):
-        self.configure(("check.todoDone.level", "note"))
+        self.configure(("check.todoDone.level", "info"))
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("NOTE [todoDone]:", result.stdout)
+        self.assertIn("INFO [todoDone]:", result.stdout)
 
     # REQ-CHK-001
     def test_off_level(self):
@@ -299,7 +299,7 @@ class LevelTest(ProjectTest):
         self.configure(("check.todoDone.level", "loud"))
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("must be error, note or off", result.stderr)
+        self.assertIn("must be error, info or off", result.stderr)
 
 
 class InitTest(unittest.TestCase):
@@ -705,7 +705,7 @@ class FactsTest(ProjectTest):
     # REQ-FACT-006
     def test_unclaimed(self):
         self.code_git("branch", "stray")
-        self.assertFact("unclaimed", "branch stray", level="NOTE")
+        self.assertFact("unclaimed", "branch stray", level="INFO")
         self.assertEqual(self.facts().returncode, 0)
 
     # REQ-FACT-007

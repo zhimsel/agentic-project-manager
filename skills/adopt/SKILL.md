@@ -47,7 +47,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   A README's `**Waiting on <someone>:**` line becomes `**Waiting on:**`; READMEs and `STATUS.md` change in one commit, since the `waitingOn` check compares them.
 - **Reference:** shared reference moves to `reference/` only if nothing outside the meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
 - **Memory:** promoted into the meta, then deleted once the conversion lands.
-- **Checks still failing:** set to `level = note` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
+- **Checks still failing:** set to `level = info` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
   The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
 - **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.
 
