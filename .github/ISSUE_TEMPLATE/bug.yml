@@ -1,0 +1,37 @@
+name: Bug report
+description: The plugin, a skill, a check or the `pm` CLI does something it shouldn't.
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what happened, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: A scratch project from `pm init` is the easiest place to show it.
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Relevant `pm check` output, errors, or the agent's reply. Remove anything private first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: "`version` in `.claude-plugin/plugin.json`, or the commit when running from a checkout."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Agent tool and version, OS, Python version.
+      placeholder: Claude Code 2.x, macOS 15, Python 3.12
+    validations:
+      required: true

@@ -1,0 +1,24 @@
+name: Feature request
+description: Something a real project needs that the plugin doesn't do.
+labels: ["type:addition"]
+body:
+  - type: markdown
+    attributes:
+      value: Features are added when a real project needs them (see "Principles" in AGENTS.md), so the project and its problem matter more than the proposed fix.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you're trying to do, in which kind of project, and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How the plugin could help, if you have an idea.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds
+      description: What you do today instead.
