@@ -1,7 +1,8 @@
 # Design
 
-How the plugin works, and why.
-What must hold, as testable requirements: [spec.md](spec.md).
+This doc explains how this plugin works (and why).
+
+For technical specifications on how the plugin behaves, as testable requirements: [spec.md](spec.md).
 
 Choices that differ because the plugin supports several people working on one project are marked **[multi-user]**.
 
@@ -284,5 +285,7 @@ Unchanged: `.gitlock` is local and uncommitted; the coordinator is a session mod
 
 ## Not supported yet
 
-- Adapters other than Claude Code.
+- Adapters for other agentic systems (e.g. Codex).
 - Domain skill patterns (collector and distillation, preview-confirm-apply-rollback): candidates for later, opt-in skills.
+
+_Pull requests welcome!_

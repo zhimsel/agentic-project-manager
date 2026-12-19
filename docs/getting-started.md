@@ -1,11 +1,11 @@
 # Getting started
 
 This guide installs `pm`, creates a project, and walks through a first working session.
-To convert a project that already keeps its own status or decision files, see [Adopting an existing project](adopting.md) instead.
+To convert a project that already keeps its own status or decision files, see [Adopting an existing project](adopting.md) after reading this guide for context.
 
 ## Requirements
 
-- Claude Code (the only agent tool with an adapter so far).
+- Claude Code (pull requests to support other tools are welcome! see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - `git`.
 - Python 3.9 or newer, standard library only, as `python3` on the `PATH`.
 - Linux or macOS. Windows isn't supported.
@@ -33,7 +33,7 @@ To run it yourself as a bare `pm`, link that script onto your `PATH`.
 
 ## Concepts
 
-A **project** is one meta repo holding plain Markdown files, apart from the code repos it touches:
+A **project** is one "meta" repo holding various files for tracking project state/context/metadata (mostly in Markdown), separate from the code repos the project actually works on:
 
 | File                        | Holds                                                                    |
 | --------------------------- | ------------------------------------------------------------------------ |
@@ -47,14 +47,16 @@ A **project** is one meta repo holding plain Markdown files, apart from the code
 
 Sessions read these files at the start, keep them current while working, and leave a short **handoff** snapshot at the end, so the next session resumes from files rather than from memory.
 Git keeps the history; the files hold only the current state.
-[design.md](design.md) explains the reasoning.
+
+The meta repo can be a standalone git repo (local-only or with a remote), or it can be a side-branch, with unrelated history, of an existing repo (e.g. if a single repo dominates the downstream changes).
+
+See [design.md](design.md) for more info on design specifics.
 
 ## Create a project
 
-1. Make an empty directory for the meta repo, start Claude Code in it, and run `/pm:init`.
+1. Make an empty directory for the meta repo, start Claude Code in it, and run `/pm:init`. This directory will be where you run future sessions to continue the project.
 2. Answer its interview, one question at a time: the project's name, your handle and name, where the meta lives (its own repo, or a branch of your main code repo), the code repos it touches, external docs, and the goals.
 3. Review the files it shows you; it commits them after your go-ahead.
-4. Let it set up a first subproject, or skip that for now.
 
 Then finish two things `/pm:init` leaves to you:
 
@@ -79,9 +81,10 @@ Sessions start in the meta repo, so give them access to the code repos as extra 
 
 ## Work on a subproject
 
-Start each session in the meta repo with `/pm:project <name>` (a prefix or a close match is enough).
+Start each session in the meta repo with `/pm:project <project-name>` (existing project names can be fuzzy-matched).
 The session syncs the meta, runs the checks, reads the dashboard and the subproject's README, and reports the status, the last handoff and a proposed next step in a few lines.
 It then waits for your go-ahead before starting anything new.
+If you already know what you want to work on next, you can have the session start work immediately with `/pm:project <project-name>: <instructions>`.
 
 While it works, it ticks tasks off and commits them, records decisions with their reasons, and lists the branches it opens in the README's `## Branches` table.
 
