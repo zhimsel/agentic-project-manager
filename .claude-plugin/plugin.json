@@ -10,5 +10,17 @@
   "homepage": "https://github.com/zhimsel/agentic-project-manager#readme",
   "repository": "https://github.com/zhimsel/agentic-project-manager",
   "license": "MIT",
+  "keywords": [
+    "project",
+    "project-management",
+    "planning",
+    "status-tracking",
+    "decisions",
+    "handoff",
+    "multi-repo",
+    "agents",
+    "workflow",
+    "memory"
+  ],
   "hooks": "./adapters/claude-code/hooks.json"
 }
