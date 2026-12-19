@@ -1,5 +1,6 @@
 {
   "name": "agentic-project-manager",
+  "description": "Marketplace for the pm project-management plugin.",
   "owner": {
     "name": "Zach Himsel",
     "email": "zach@himsel.net"
@@ -8,7 +9,20 @@
     {
       "name": "pm",
       "source": "./",
-      "description": "Project management for large, agent-assisted projects that span several repos and branches."
+      "description": "Project management for large, agent-assisted projects that span several repos and branches.",
+      "category": "productivity",
+      "tags": [
+        "project",
+        "project-management",
+        "planning",
+        "status-tracking",
+        "decisions",
+        "handoff",
+        "multi-repo",
+        "agents",
+        "workflow",
+        "memory"
+      ]
     }
   ]
 }
