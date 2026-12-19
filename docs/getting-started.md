@@ -87,6 +87,7 @@ Start a session in the meta repo with it, and it reads the dashboard, the recent
 
 The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`): ask it to reprioritize, record a decision that spans several subprojects, or review where things stand.
 It doesn't do a subproject's work itself: it notes the work in that subproject's tasks and suggests a session for it.
+That split isn't strict the other way: subproject sessions do meta work too, keeping their own README and `STATUS.md` row current, recording cross-cutting decisions in `DECISIONS.md`, and working across subprojects when the task calls for it.
 
 ## Work on a subproject
 
