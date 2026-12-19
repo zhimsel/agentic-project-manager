@@ -9,6 +9,17 @@ It keeps project meta (goals, status, decisions, subproject specs, handoffs) in 
 Ships as `pm`, a Claude Code plugin; this repo is also its marketplace.
 The core (layout, templates, skills, checks) is tool-neutral; other agent tools will have adapters added as the need is encountered (contributions welcome!).
 
+## How it works
+
+Agent sessions are short-lived and forget everything between runs, while a large project lasts months and spans many repos, branches and machines.
+`pm` bridges that gap by keeping the project's state in a separate "meta" repo of plain Markdown files: a dashboard of every workstream (a subproject) and what waits on whom, the decisions made and why, and a short handoff note per subproject that says where it stands.
+Each session reads only what it needs from those files, keeps them current as it works, and leaves a fresh snapshot when it stops; git holds the history, so the files stay small enough to read every time.
+
+You drive it through a handful of skills.
+A coordinator session (`/pm:coordinator`) looks across the whole project: what changed, what's blocked, and what to do next.
+Subproject sessions (`/pm:project <name>`) do the work in the code repos, report before starting anything new, and wait for your go-ahead between milestones.
+Checks (`pm check`) and hooks keep the files honest: they flag stale status rows, dead links, unpushed branches and claims the repos contradict, and they warn before a compaction loses unrecorded work and keep sessions from clobbering each other's git operations.
+
 ## Install
 
 In Claude Code (2.1.275 or later):
@@ -23,7 +34,8 @@ It needs `git` and Python 3.9+ (as `python3`), on Linux or macOS.
 
 - New project: start Claude Code in an empty directory and run `/pm:init`.
 - Existing project with its own status or decision files: run `/pm:adopt` in it.
-- Each working session: `/pm:project <name>` to start, `/pm:handoff` at a break.
+- Managing the project as a whole (status, priorities, what's next): `/pm:coordinator`, the main entry point.
+- Working on one subproject: `/pm:project <name>` to start, `/pm:handoff` at a break.
 
 ## Docs
 
