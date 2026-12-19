@@ -17,9 +17,9 @@ Each session reads only what it needs from those files (using less context), kee
 
 You drive it through a handful of skills and tools:
 
-- "Coordinator" sessions (`/pm:coordinator`) operates across the whole project: reporting what's changed/blocked, suggesting what to do next, and managing cross-workstream coordination.
+- "Coordinator" sessions (`/pm:coordinator`) operate across the whole project: reporting what's changed/blocked, suggesting what to do next, and managing cross-workstream coordination.
 - "Subproject" sessions (`/pm:project <name>`) do the work in the code repos, report before starting anything new, and wait for your go-ahead between milestones.
-- Checks (`pm check`) and hooks keep the files honest and accurate: they flag stale status rows, dead links, unpushed branches and claims the repos contradict, and they warn before a compaction loses unrecorded work and keep sessions from clobbering each other's git operations.
+- Checks (`pm check`) and hooks keep the files honest and accurate: they flag stale status rows, dead links, unpushed branches and claims the repos contradict, hold back a manual compaction that would lose unrecorded work, and keep sessions from clobbering each other's git operations.
 
 ## Install
 
