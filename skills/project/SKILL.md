@@ -5,7 +5,7 @@ description: Start, checkpoint, hand off or close work on one subproject of a pm
 
 # project
 
-Usage: `/pm:project <name>`.
+Usage: `/pm:project <name>`, or `/pm:project <name>: <instructions>` to start on given work.
 Run from the meta repo's root (the directory with `pm.conf`); paths below are relative to it.
 The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
 Read `.pm/overlays/project.md` first if it exists: the project's additions win over this file.
@@ -22,7 +22,7 @@ Read `.pm/overlays/project.md` first if it exists: the project's additions win o
    For each repo the subproject touches, read its own `AGENTS.md` or the tool's instructions file, since sessions start in the meta and don't load them.
    New subproject: copy `.pm/templates/subproject/README.md` if it exists, else `${CLAUDE_PLUGIN_ROOT}/templates/subproject/README.md`, to `projects/<name>/README.md`; replace every `<...>` placeholder; add its `STATUS.md` row (an `idea` goes in "Ideas"); confirm the scope with the user.
 4. Report in at most 5 lines: the status, the handoff snapshot and its age (the README's last commit, `git log -1 --format=%cs -- <README>`), and the proposed next step.
-   **Wait for the go-ahead** (core rules, "Pacing").
+   **Wait for the go-ahead** (core rules, "Pacing"), unless the user gave instructions with the command: those are the go-ahead for that work, so start on it after the report; anything beyond them still waits.
 
 ## While working
 
