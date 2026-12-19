@@ -5,7 +5,7 @@ To convert a project that already keeps its own status or decision files, see [A
 
 ## Requirements
 
-- Claude Code (pull requests to support other tools are welcome! see [CONTRIBUTING.md](../CONTRIBUTING.md).
+- Claude Code (pull requests to support other tools are welcome: see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - `git`.
 - Python 3.9 or newer, standard library only, as `python3` on the `PATH`.
 - Linux or macOS. Windows isn't supported.
@@ -54,7 +54,8 @@ See [design.md](design.md) for more info on design specifics.
 
 ## Create a project
 
-1. Make an empty directory for the meta repo, start Claude Code in it, and run `/pm:init`. This directory will be where you run future sessions to continue the project.
+1. Make an empty directory for the meta repo, start Claude Code in it, and run `/pm:init`.
+   This directory will be where you run future sessions to continue the project.
 2. Answer its interview, one question at a time: the project's name, your handle and name, where the meta lives (its own repo, or a branch of your main code repo), the code repos it touches, external docs, and the goals.
 3. Review the files it shows you; it commits them after your go-ahead.
 
@@ -79,6 +80,14 @@ Then finish two things `/pm:init` leaves to you:
 
 Sessions start in the meta repo, so give them access to the code repos as extra directories (`--add-dir`, or `additionalDirectories` in the project's `.claude/settings.json`).
 
+## Run the project: the coordinator
+
+`/pm:coordinator` is the main way to manage the project as a whole.
+Start a session in the meta repo with it, and it reads the dashboard, the recent history across the meta and the code repos, dated items and open lessons, then reports what changed, what waits on each person, and three or four suggested next steps.
+
+The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`): ask it to reprioritize, record a decision that spans several subprojects, or review where things stand.
+It doesn't do a subproject's work itself: it notes the work in that subproject's tasks and suggests a session for it.
+
 ## Work on a subproject
 
 Start each session in the meta repo with `/pm:project <project-name>` (existing project names can be fuzzy-matched).
@@ -90,17 +99,16 @@ While it works, it ticks tasks off and commits them, records decisions with thei
 
 At a natural break, run `/pm:handoff`.
 It brings the files up to date, makes sure nothing lives only in the conversation (uncommitted work, open questions), and says whether `/compact` or `/clear` fits next.
-Compact when the next task builds on this one; clear at a milestone, then start again with `/pm:project <name>`.
+Compact when the next task builds on this one; clear at a milestone, then start again with `/pm:project <project-name>`.
 
 ## Other skills
 
-| Skill             | Use it to                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| `/pm:coordinator` | See the whole project: status across subprojects, what waits on whom, dated items, what's next. |
-| `/pm:refresh`     | Catch a running session up after the rules or meta changed under it.                            |
-| `/pm:prune`       | Run a hygiene pass: fix what the checks flag, collapse logs back into snapshots.                |
-| `/pm:self-review` | Review the project's own rules, skills and checks, and suggest improvements.                    |
-| `/pm:adopt`       | Convert an existing project ([guide](adopting.md)).                                             |
+| Skill             | Use it to                                                                        |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `/pm:refresh`     | Catch a running session up after the rules or meta changed under it.             |
+| `/pm:prune`       | Run a hygiene pass: fix what the checks flag, collapse logs back into snapshots. |
+| `/pm:self-review` | Review the project's own rules, skills and checks, and suggest improvements.     |
+| `/pm:adopt`       | Convert an existing project ([guide](adopting.md)).                              |
 
 ## Checks
 
