@@ -7,6 +7,7 @@
     "name": "Zach Himsel",
     "email": "zach@himsel.net"
   },
+  "homepage": "https://github.com/zhimsel/agentic-project-manager#readme",
   "repository": "https://github.com/zhimsel/agentic-project-manager",
   "license": "MIT",
   "hooks": "./adapters/claude-code/hooks.json"
