@@ -11,24 +11,24 @@ The core (layout, templates, skills, checks) is tool-neutral; other agent tools 
 
 ## How it works
 
-Agent sessions are short-lived and forget everything between runs, while a large project lasts months and spans many repos, branches and machines.
-`pm` bridges that gap by keeping the project's state in a separate "meta" repo of plain Markdown files: a dashboard of every workstream (a subproject) and what waits on whom, the decisions made and why, and a short handoff note per subproject that says where it stands.
-Each session reads only what it needs from those files, keeps them current as it works, and leaves a fresh snapshot when it stops; git holds the history, so the files stay small enough to read every time.
+Agent sessions are short-lived and forget everything between runs; however, large projects can last days/weeks/months and may span across multiple repos, branches and workstations.
+This plugin bridges that gap by keeping the project's state in a separate "meta" repo of plain Markdown files: a dashboard of every workstream (a subproject) and what waits on whom, the decisions made and why, and a short handoff note per subproject that says where it stands.
+Each session reads only what it needs from those files (using less context), keeps them current as it works, and leaves a fresh snapshot when it stops; git holds the history, so the files stay small enough to read every time.
 
-You drive it through a handful of skills.
-A coordinator session (`/pm:coordinator`) looks across the whole project: what changed, what's blocked, and what to do next.
-Subproject sessions (`/pm:project <name>`) do the work in the code repos, report before starting anything new, and wait for your go-ahead between milestones.
-Checks (`pm check`) and hooks keep the files honest: they flag stale status rows, dead links, unpushed branches and claims the repos contradict, and they warn before a compaction loses unrecorded work and keep sessions from clobbering each other's git operations.
+You drive it through a handful of skills and tools:
+- "Coordinator" sessions (`/pm:coordinator`) operates across the whole project: reporting what's changed/blocked, suggesting what to do next, and managing cross-workstream coordination.
+- "Subproject" sessions (`/pm:project <name>`) do the work in the code repos, report before starting anything new, and wait for your go-ahead between milestones.
+- Checks (`pm check`) and hooks keep the files honest and accurate: they flag stale status rows, dead links, unpushed branches and claims the repos contradict, and they warn before a compaction loses unrecorded work and keep sessions from clobbering each other's git operations.
 
 ## Install
 
-In Claude Code (2.1.275 or later):
+See the [Getting Started](./docs/getting-started.md).
+Requirements/compatibility:
 
-```text
-/plugin install pm --marketplace zhimsel/agentic-project-manager
-```
-
-It needs `git` and Python 3.9+ (as `python3`), on Linux or macOS.
+- A reasonably-modern version of `git`
+- Python 3.9+ (as `python3` in `$PATH`)
+- Linux (distro-agnostic)
+- macOS (any reasonably-modern version)
 
 ## Use
 
