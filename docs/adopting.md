@@ -1,0 +1,52 @@
+# Adopting an existing project
+
+`/pm:adopt` converts a project that already keeps its own status, decision or handoff files (and perhaps its own skills, hooks or check scripts) into the layout `/pm:init` creates.
+It changes nothing in the project until you approve a written plan, and then commits one step at a time, each after your OK.
+
+Install the plugin first ([Getting started](getting-started.md#install)), then start Claude Code in the project's meta directory and run `/pm:adopt`.
+
+## 1. Survey
+
+The skill runs `pm adopt --survey`, which reports, read-only:
+
+- the git state (branch, upstream, linked worktree, uncommitted files);
+- which parts of the pm layout exist and what else is at the top level;
+- the project's own skills, numbered decisions, and old-style lines the checks would flag;
+- every check, as it would run today.
+
+It then reads what the survey points at (instruction files, dashboards, a few READMEs, skills, scripts, hooks), and finds every repo, branch and worktree the project uses.
+
+The plan is drafted outside the project, in your state directory; `pm adopt --plan` prints where.
+A later session resumes from it instead of surveying again.
+
+## 2. Interview
+
+It asks only what the survey didn't settle, one question at a time, each with a recommended answer: the same questions as `/pm:init` (name, owner, where the meta lives, repos, external docs).
+
+## 3. Plan and go-ahead
+
+The plan maps each existing file to its new place, or lists it as dropped and why, and lists the steps, one commit each.
+The usual order:
+
+1. Commit the old state as it is, if it isn't committed.
+2. Move the plan into the project as `.pm/adopt-plan.md`.
+3. Create the pm files beside the old ones, with the repos and check levels in `pm.conf`.
+4. Rules.
+5. Enable the plugin and confirm a fresh session loads it; then skills, overlays, hooks and check scripts.
+6. Decisions.
+7. Subprojects, dashboard and `TODO.md` together.
+8. Reference files, memory, external docs.
+9. Delete the plan.
+
+Nothing changes until you approve the plan.
+Changes to it go into the plan first.
+
+## 4. Convert
+
+For each step, the skill makes the change, runs `pm check`, shows you a summary, and commits only after your OK.
+Checks the project can't pass yet are set to `level = info`, each with a task to tighten it later, so adoption needn't be a single big rewrite.
+
+## 5. Finish
+
+`pm check --facts` passes, apart from the relaxed checks.
+Restart or clear any session still running on the old system, so none of them follow the old rules.

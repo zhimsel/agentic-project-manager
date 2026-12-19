@@ -1,0 +1,128 @@
+# Configuration
+
+A project has two config files at its root, both in git-config format (edit them by hand or with `git config -f <file>`):
+
+- `pm.conf`, committed: what's true for everyone. Its presence marks the directory as a pm project.
+- `pm.local.conf`, gitignored: what differs per machine or person. Any key set here overrides the same key in `pm.conf`.
+
+Section and key names are case-insensitive; subsection names (a repo's or a check's name, in quotes) are case-sensitive.
+Unknown keys are ignored.
+
+## Keys
+
+### `project`, `person`, `local`
+
+| Key                    | Default          | Meaning                                                                                                  |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `project.name`         | directory's name | The project's name.                                                                                      |
+| `person.<handle>.name` | the handle       | A person's display name; the handle is how "Waiting on" lists name them.                                 |
+| `person.<handle>.role` | `collaborator`   | `owner` or `collaborator`. Owners give go-aheads for work they didn't ask for.                           |
+| `local.me`             | unset            | Which person this machine's sessions act for (in `pm.local.conf`). Unset, the session asks.              |
+| `local.root`           | unset            | The directory holding your clones on this machine (in `pm.local.conf`); `~` is expanded. Fills `{root}`. |
+
+### `meta`
+
+| Key              | Default     | Meaning                                                                                                       |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `meta.mode`      | `separate`  | `separate` (the meta is its own repo) or `branch` (an unrelated branch of the main code repo). Informational. |
+| `meta.push`      | unset       | `always` or `ask`: whether sessions may push the meta without asking. Unset, they push only when asked.       |
+| `meta.reference` | `reference` | The shared reference directory (inventories, query recipes), if it can't be called `reference/`.              |
+
+### `repo "<name>"`
+
+One section per code repo the project touches.
+Any key registers the repo; branch tables and `pm check --facts` only know registered repos.
+
+| Key             | Default          | Meaning                                                                                    |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `defaultBranch` | `main`           | The repo's main branch.                                                                    |
+| `path`          | `{root}/{name}`  | Where the clone is (set it in `pm.local.conf` when it differs per machine).                |
+| `worktrees`     | `worktrees.path` | Where this repo's worktrees go, overriding `worktrees.path`.                               |
+| `pointerBranch` | `defaultBranch`  | The branch `` `repo:path#heading` `` pointers in the project files are checked against.    |
+| `push`          | unset            | `ask`, `always` or `never`: whether sessions may push the default branch. Unset means ask. |
+
+### `worktrees`
+
+| Key                | Default                  | Meaning                                                                                                                       |
+| ------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `worktrees.path`   | `{root}/{name}.{branch}` | Where code worktrees go, for every repo; e.g. `{meta}/repos/{name}.{branch}` to keep them in the meta (gitignore them there). |
+| `worktrees.switch` | `false`                  | Whether sessions may switch their working directory into a code worktree.                                                     |
+
+Path placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo), `{branch}` (the branch; a `/` in it makes nested directories).
+A path that uses `{root}` while `local.root` is unset counts as "no clone on this machine": `pm check --facts` skips that repo and says so.
+
+### `features`
+
+| Key                     | Default | Meaning                                                                                                                                                                           |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `features.externalDocs` | `false` | The project keeps docs outside the meta (a notes vault, a wiki) that the coordinator keeps current; where they live and how they're edited goes in `.pm/overlays/coordinator.md`. |
+
+`meta.push`, `repo.<name>.push` and `features.externalDocs` are read by the sessions following the skills, not enforced by code.
+
+## Checks
+
+Each check has a `level`: `error` (fails `pm check`), `info` (printed, doesn't fail) or `off`.
+Some also take a `max`.
+
+```ini
+[check "handoffLines"]
+	level = info
+	max = 20
+```
+
+`pm check`:
+
+| Check          | Default        | Flags                                                                                                                                |
+| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `readme`       | error          | A `projects/<name>/` directory without a `README.md`.                                                                                |
+| `statusLine`   | error          | A README without a `**Status:**` line starting with `idea`, `not started`, `planning`, `in progress`, `blocked` or `done`.           |
+| `sections`     | error          | An open README missing `## Goal`, `## Tasks` or `## Handoff notes` (a closed one: `## Outcome`, `## Decisions`, `## Handoff notes`). |
+| `handoffLines` | error, max 15  | A handoff note longer than `max` lines.                                                                                              |
+| `statusRow`    | error          | A subproject without a `STATUS.md` row, a row without a subproject, or statuses that disagree.                                       |
+| `statusNotes`  | error, max 250 | A dashboard row's notes longer than `max` characters.                                                                                |
+| `waitingOn`    | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", or the reverse.                             |
+| `lastUpdated`  | error          | A changed `STATUS.md` whose `Last updated:` isn't today.                                                                             |
+| `todoDone`     | error          | A ticked item left in `TODO.md`.                                                                                                     |
+| `todoLines`    | error, max 500 | A `TODO.md` line longer than `max` characters.                                                                                       |
+| `links`        | error          | A relative Markdown link to a file that doesn't exist.                                                                               |
+| `doneTasks`    | info, max 2048 | A README whose done tasks take more than `max` bytes.                                                                                |
+| `branches`     | error          | A `## Branches` table row with the wrong columns, an unregistered repo, or a state other than `open`, `merged`, `dropped`.           |
+| `decisions`    | error          | Duplicate decision names in `DECISIONS.md`, or an index that doesn't match the entries.                                              |
+| `bareIds`      | error          | An old-style ID cited alone; does nothing until `pattern` is set (a regex; write `[0-9]`, not `\d`).                                 |
+
+`pm check --facts` adds, using the clones on this machine (it fetches them first):
+
+| Check          | Default       | Flags                                                                           |
+| -------------- | ------------- | ------------------------------------------------------------------------------- |
+| `worktrees`    | error         | An `open` branch that doesn't exist, or has no worktree at the configured path. |
+| `remoteBranch` | error         | An `open` branch not on the remote.                                             |
+| `unpushed`     | error         | An `open` branch with unpushed commits.                                         |
+| `behindBase`   | error, max 50 | An `open` branch more than `max` commits behind its base.                       |
+| `doneBranches` | error         | An `open` branch in a `done` subproject.                                        |
+| `unclaimed`    | info          | A local branch no subproject lists.                                             |
+| `pointers`     | error         | A `` `repo:path#heading` `` pointer to a file or heading that doesn't exist.    |
+| `hashes`       | error         | A commit hash in current text that no repo has.                                 |
+| `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                 |
+| `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                             |
+
+"Current text" is the part of the files that claims to be current: `STATUS.md`, the reference directory, each README's status and depends lines, handoff note and open tasks.
+
+## The CLI
+
+Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional project path (default `.`) and exits 2 outside a pm project.
+
+| Command                         | Does                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`            | The checks above. Exit 1 on errors.                                                         |
+| `pm init`                       | Create the project skeleton (writes; no commit). `/pm:init` runs it.                        |
+| `pm adopt --survey` / `--plan`  | Survey an existing project, or print where the adopt plan is drafted (read-only).           |
+| `pm context [--adapter <name>]` | What the session-start hook injects: core rules and this session's state.                   |
+| `pm sync`                       | Fetch the meta and fast-forward it when it's behind and clean (writes).                     |
+| `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any. |
+| `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.     |
+| `pm dev [--record yes\|no]`     | Whether the plugin runs from a writable checkout (development mode).                        |
+
+## Files outside the project
+
+- `${XDG_STATE_HOME:-~/.local/state}/agentic-project-manager/adopt/`: adopt plans, before they're approved.
+- `${XDG_CONFIG_HOME:-~/.config}/agentic-project-manager/config`: `pm dev --record` answers, per plugin path.

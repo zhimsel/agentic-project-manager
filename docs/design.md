@@ -1,8 +1,8 @@
 # Design
 
-Status: approved.
+This doc explains how this plugin works (and why).
 
-What must hold, as testable requirements: [spec.md](spec.md).
+For technical specifications on how the plugin behaves, as testable requirements: [spec.md](spec.md).
 
 Choices that differ because the plugin supports several people working on one project are marked **[multi-user]**.
 
@@ -65,8 +65,7 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 Two modes, set in `pm.conf`:
 
 - `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
-  Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set; to test whether that covers the `additionalDirectories` setting as well as `--add-dir`.
-  Until then the `project` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
+  Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set, so the `project` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
 - `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
   Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
 
@@ -143,7 +142,7 @@ An `open` branch that exists only on the remote (work from another machine) is r
 
 ## Decisions without numbers
 
-**[multi-user]** Decided: numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
+**[multi-user]** Numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
 A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
 The `decisions` check enforces unique names and an index matching the entries; `bareIds` flags old IDs (decision numbers, step or review numbers) cited without their name, once a project sets their pattern.
 A decision that changes is edited in place, not superseded by a new entry: git keeps the history, and an append-only file bloats.
@@ -175,10 +174,10 @@ A second tool gets its own adapter directory and manifest when a user needs it.
 It lives in `scripts/`, not the plugin's `bin/`: `bin/` would put it on the PATH, but claude.ai and Cowork refuse to install plugins that contain `bin/`.
 Skills call it as `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (substituted in skill text), hooks through the same variable; a user who wants a bare `pm` links it onto their PATH.
 
-Priorities, decided: compatibility first, maintainability second, capability third.
-So: avoid tools that most users won't already have, and config in a standard format (git-config) format (rather than something like TOML).
+Priorities: compatibility first, maintainability second, capability third.
+So it avoids tools that most users won't already have, and keeps config in a format `git` already reads (git-config) rather than something like TOML.
 
-Language, decided: Python 3.9+, standard library only, reading config through `git config`.
+Language: Python 3.9+, standard library only, reading config through `git config`.
 It's present wherever `git` came from Apple's command-line tools and on mainstream Linux, and the `--facts` checks (joins across READMEs, repos and decisions) are far easier to maintain and test than in bash and awk.
 Windows isn't supported; bash with POSIX tools would have been the choice if it were.
 
@@ -197,21 +196,21 @@ Commands, all read-only unless noted:
 
 ## Skills
 
-Invoked as `/pm:<name>`. Ported from the existing system, generalized:
+Invoked as `/pm:<name>`:
 
-| Skill         | From        | Job                                                                                           |
-| ------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `project`     | subproject  | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject.         |
-| `coordinator` | coordinator | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
-| `handoff`     | handoff     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
-| `prune`       | prune       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
-| `self-review` | pm-review   | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
-| `refresh`     | refresh     | Catch a running session up on rules and meta that changed since it started.                   |
-| `init`        | new         | Create a project: interview, skeleton, config, first commit.                                  |
-| `adopt`       | new         | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |
+| Skill         | Job                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `project`     | Start (check, read, report, wait for go-ahead unless given instructions), work, checkpoint, close a subproject. |
+| `coordinator` | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.                       |
+| `handoff`     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.                       |
+| `prune`       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory.                   |
+| `self-review` | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.                         |
+| `refresh`     | Catch a running session up on rules and meta that changed since it started.                                     |
+| `init`        | Create a project: interview, skeleton, config, first commit.                                                    |
+| `adopt`       | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.                      |
 
 Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
-Per-skill changelogs go: they cost tokens on every load, and git log holds the history.
+Skills keep no changelogs: they would cost tokens on every load, and git log holds the history.
 
 ### Adopting an existing project
 
@@ -248,13 +247,13 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 | `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
 | `PreToolUse` (`EnterWorktree`)                                | Deny unless `worktrees.switch` is on: switching the session's directory blocks edits to the meta. Where it's on, the core rules say to switch back before editing the meta.                                                                   |
 
-When the session-start hook couldn't export `PM_SESSION` (the first pilot hit this), `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
+When the session-start hook couldn't export `PM_SESSION`, `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
 
 More rules move from prose into hooks or checks as they prove necessary, not up front.
 
 ## Core rules (injected)
 
-Kept to about 3 KB, since every session pays for them:
+Kept under 5,000 bytes, since every session pays for them:
 
 - Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
 - Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
@@ -284,16 +283,9 @@ Everything marked **[multi-user]** above, in one list:
 
 Unchanged: `.gitlock` is local and uncommitted; the coordinator is a session mode, not a person.
 
-## Out of scope for v1
+## Not supported yet
 
-- Adapters other than Claude Code.
+- Adapters for other agentic systems (e.g. Codex).
 - Domain skill patterns (collector and distillation, preview-confirm-apply-rollback): candidates for later, opt-in skills.
 
-## Build order
-
-1. Plugin skeleton: manifest, marketplace, `pm check` ported from the existing script with config, templates, `/pm:init`; tests over fixture projects.
-2. The core skills, generalized, with overlays, the lessons inbox and external docs.
-3. Hooks: session start, pre-compact, git lock.
-4. Branch manifest and `--facts`.
-5. `/pm:adopt`, piloted on a real project.
-6. Docs, release process, public.
+_Pull requests welcome!_
