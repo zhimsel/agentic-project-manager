@@ -198,16 +198,16 @@ Commands, all read-only unless noted:
 
 Invoked as `/pm:<name>`:
 
-| Skill         | Job                                                                                           |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `project`     | Start (check, read, report, wait for go-ahead), work, checkpoint, close a subproject.         |
-| `coordinator` | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.     |
-| `handoff`     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.     |
-| `prune`       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory. |
-| `self-review` | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.       |
-| `refresh`     | Catch a running session up on rules and meta that changed since it started.                   |
-| `init`        | Create a project: interview, skeleton, config, first commit.                                  |
-| `adopt`       | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.    |
+| Skill         | Job                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `project`     | Start (check, read, report, wait for go-ahead unless given instructions), work, checkpoint, close a subproject. |
+| `coordinator` | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.                       |
+| `handoff`     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.                       |
+| `prune`       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory.                   |
+| `self-review` | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.                         |
+| `refresh`     | Catch a running session up on rules and meta that changed since it started.                                     |
+| `init`        | Create a project: interview, skeleton, config, first commit.                                                    |
+| `adopt`       | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.                      |
 
 Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
 Skills keep no changelogs: they would cost tokens on every load, and git log holds the history.
@@ -253,7 +253,7 @@ More rules move from prose into hooks or checks as they prove necessary, not up 
 
 ## Core rules (injected)
 
-Kept to about 3 KB, since every session pays for them:
+Kept under 5,000 bytes, since every session pays for them:
 
 - Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
 - Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
