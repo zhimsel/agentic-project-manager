@@ -12,13 +12,12 @@ Unknown keys are ignored.
 
 ### `project`, `person`, `local`
 
-| Key                    | Default          | Meaning                                                                                                  |
-| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `project.name`         | directory's name | The project's name.                                                                                      |
-| `person.<handle>.name` | the handle       | A person's display name; the handle is how "Waiting on" lists name them.                                 |
-| `person.<handle>.role` | `collaborator`   | `owner` or `collaborator`. Owners give go-aheads for work they didn't ask for.                           |
-| `local.me`             | unset            | Which person this machine's sessions act for (in `pm.local.conf`). Unset, the session asks.              |
-| `local.root`           | unset            | The directory holding your clones on this machine (in `pm.local.conf`); `~` is expanded. Fills `{root}`. |
+| Key                    | Default          | Meaning                                                                                     |
+| ---------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| `project.name`         | directory's name | The project's name.                                                                         |
+| `person.<handle>.name` | the handle       | A person's display name; the handle is how "Waiting on" lists name them.                    |
+| `person.<handle>.role` | `collaborator`   | `owner` or `collaborator`. Owners give go-aheads for work they didn't ask for.              |
+| `local.me`             | unset            | Which person this machine's sessions act for (in `pm.local.conf`). Unset, the session asks. |
 
 ### `meta`
 
@@ -33,23 +32,23 @@ Unknown keys are ignored.
 One section per code repo the project touches.
 Any key registers the repo; branch tables and `pm check --facts` only know registered repos.
 
-| Key             | Default          | Meaning                                                                                    |
-| --------------- | ---------------- | ------------------------------------------------------------------------------------------ |
-| `defaultBranch` | `main`           | The repo's main branch.                                                                    |
-| `path`          | `{root}/{name}`  | Where the clone is (set it in `pm.local.conf` when it differs per machine).                |
-| `worktrees`     | `worktrees.path` | Where this repo's worktrees go, overriding `worktrees.path`.                               |
-| `pointerBranch` | `defaultBranch`  | The branch `` `repo:path#heading` `` pointers in the project files are checked against.    |
-| `push`          | unset            | `ask`, `always` or `never`: whether sessions may push the default branch. Unset means ask. |
+| Key             | Default         | Meaning                                                                                                         |
+| --------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `defaultBranch` | `main`          | The repo's main branch.                                                                                         |
+| `path`          | unset           | The clone's full path on this machine, in `pm.local.conf`; `~` and `{meta}` are expanded. Unset: no clone here. |
+| `pointerBranch` | `defaultBranch` | The branch `` `repo:path#heading` `` pointers in the project files are checked against.                         |
+| `push`          | unset           | `ask`, `always` or `never`: whether sessions may push the default branch. Unset means ask.                      |
 
 ### `worktrees`
 
-| Key                | Default                  | Meaning                                                                                                                       |
-| ------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `worktrees.path`   | `{root}/{name}.{branch}` | Where code worktrees go, for every repo; e.g. `{meta}/repos/{name}.{branch}` to keep them in the meta (gitignore them there). |
-| `worktrees.switch` | `false`                  | Whether sessions may switch their working directory into a code worktree.                                                     |
+| Key                | Default | Meaning                                                                   |
+| ------------------ | ------- | ------------------------------------------------------------------------- |
+| `worktrees.switch` | `false` | Whether sessions may switch their working directory into a code worktree. |
 
-Path placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo), `{branch}` (the branch; a `/` in it makes nested directories).
-A path that uses `{root}` while `local.root` is unset counts as "no clone on this machine": `pm check --facts` skips that repo and says so.
+A clone's path is always a full path, never built from a directory plus the repo's name: names and directories can hold any character a separator would use.
+A repo with no `path` on this machine counts as "no clone here": `pm check --facts` skips it and says so.
+Worktrees aren't configured: `pm` finds a branch's worktree with `git worktree list`.
+Where clones and worktrees usually live is prose, in `AGENTS.md` or your own instructions, for sessions looking for a clone; once one is found and used, its path goes in `pm.local.conf`.
 
 ### `features`
 
@@ -92,18 +91,18 @@ Some also take a `max`.
 
 `pm check --facts` adds, using the clones on this machine (it fetches them first):
 
-| Check          | Default       | Flags                                                                           |
-| -------------- | ------------- | ------------------------------------------------------------------------------- |
-| `worktrees`    | error         | An `open` branch that doesn't exist, or has no worktree at the configured path. |
-| `remoteBranch` | error         | An `open` branch not on the remote.                                             |
-| `unpushed`     | error         | An `open` branch with unpushed commits.                                         |
-| `behindBase`   | error, max 50 | An `open` branch more than `max` commits behind its base.                       |
-| `doneBranches` | error         | An `open` branch in a `done` subproject.                                        |
-| `unclaimed`    | info          | A local branch no subproject lists.                                             |
-| `pointers`     | error         | A `` `repo:path#heading` `` pointer to a file or heading that doesn't exist.    |
-| `hashes`       | error         | A commit hash in current text that no repo has.                                 |
-| `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                 |
-| `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                             |
+| Check          | Default       | Flags                                                                                           |
+| -------------- | ------------- | ----------------------------------------------------------------------------------------------- |
+| `worktrees`    | error         | An `open` branch that doesn't exist, or isn't checked out in the clone or any of its worktrees. |
+| `remoteBranch` | error         | An `open` branch not on the remote.                                                             |
+| `unpushed`     | error         | An `open` branch with unpushed commits.                                                         |
+| `behindBase`   | error, max 50 | An `open` branch more than `max` commits behind its base.                                       |
+| `doneBranches` | error         | An `open` branch in a `done` subproject.                                                        |
+| `unclaimed`    | info          | A local branch no subproject lists.                                                             |
+| `pointers`     | error         | A `` `repo:path#heading` `` pointer to a file or heading that doesn't exist.                    |
+| `hashes`       | error         | A commit hash in current text that no repo has.                                                 |
+| `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                                 |
+| `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                                             |
 
 "Current text" is the part of the files that claims to be current: `STATUS.md`, the reference directory, each README's status and depends lines, handoff note and open tasks.
 
@@ -120,7 +119,7 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 | `pm sync`                       | Fetch the meta and fast-forward it when it's behind and clean (writes).                     |
 | `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any. |
 | `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.     |
-| `pm dev [--record yes\|no]`     | Whether the plugin runs from a writable checkout (development mode).                        |
+| `pm dev [--record yes\          | no]`                                                                                        |
 
 ## Files outside the project
 

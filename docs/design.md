@@ -90,15 +90,12 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	push = always              ; always | ask: may sessions push meta without asking
 	reference = reference      ; the shared reference directory, if it can't be called reference/
 [worktrees]
-	path = {root}/{name}.{branch}  ; where code worktrees go, for every repo; or e.g. {meta}/repos/{name}.{branch}
 	switch = false             ; may sessions switch their directory into a code worktree (pm.local.conf may override)
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
-	path = {root}/{name}       ; optional: the clone (pm.local.conf may override it per machine)
 	push = ask                 ; ask | always | never: pushes to the default branch
 	pointerBranch = main       ; optional: the branch `repo:path` pointers resolve on (default: defaultBranch)
-	worktrees = {root}/{name}.{branch}  ; optional: this repo's own worktrees path
 [check "handoffLines"]         ; level: error | info | off, for gradual adoption
 	level = error
 	max = 15
@@ -115,8 +112,9 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 ```ini
 ; pm.local.conf (gitignored)
 [local]
-	root = ~/dev               ; where repos and worktrees live on this machine
 	me = alex                  ; which person this machine's sessions act for
+[repo "infra"]
+	path = ~/dev/infra         ; the clone's full path on this machine; unset: no clone here
 ```
 
 ## Branch manifest
@@ -130,9 +128,9 @@ Each subproject README gets a `## Branches` table; row order is landing order, a
 | infra    | claude-module | main         | main         | open  |
 ```
 
-Worktree paths come from `worktrees.path` (or a repo's own `worktrees`) and `root`, so nothing machine-specific is committed.
-Placeholders: `{root}` (`local.root`), `{meta}` (the meta repo's root), `{name}` (the repo) and `{branch}`.
-Each project picks its layout: worktrees beside the clones (`{root}/{name}.{branch}`, the default) or gathered inside the meta (`{meta}/repos/{name}.{branch}`, gitignored there).
+Clone paths are per machine and always full (`repo.<name>.path` in `pm.local.conf`), so nothing machine-specific is committed; they're never built from a root directory plus the repo's name, since names and directories can hold any character a separator would use.
+Worktrees aren't configured at all: `pm` asks `git worktree list` where a branch is checked out, which is always current, so nothing can go stale.
+Where clones and worktrees usually live is prose (`AGENTS.md` or the user's own instructions) that helps a session find a clone; once found and used, its path is recorded.
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
 Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; and, as info, branches in the repos that no subproject claims.
 A repo with no clone on this machine is skipped, reported as info.

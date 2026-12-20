@@ -208,28 +208,30 @@ class Repos:
         self.root, self.config = root, config
         names = {k.split(".", 1)[1].rsplit(".", 1)[0] for k in config if k.startswith("repo.")}
         self.names = sorted(names)
-        local = config.get("local.root")
-        self.local_root = Path(local).expanduser() if local else None
         self._fetched = {}
 
     def get(self, name, key, default=None):
         return self.config.get(f"repo.{name}.{key.lower()}", default)
 
-    def expand(self, template, **values):
-        if "{root}" in template and self.local_root is None:
-            return None
-        values = {"root": str(self.local_root), "meta": str(self.root), **values}
-        for key, value in values.items():
-            template = template.replace("{" + key + "}", value)
-        return Path(template).expanduser()
-
     def clone(self, name):
-        path = self.expand(self.get(name, "path", "{root}/{name}"), name=name)
-        return path if path and (path / ".git").exists() else None
+        # A full path, never built from a root plus the repo's name: any separator
+        # between them is a character a path can contain.
+        path = self.get(name, "path")
+        if not path:
+            return None
+        path = Path(path.replace("{meta}", str(self.root))).expanduser()
+        return path if (path / ".git").exists() else None
 
-    def worktree(self, name, branch):
-        template = self.get(name, "worktrees") or self.config.get("worktrees.path") or "{root}/{name}.{branch}"
-        return self.expand(template, name=name, branch=branch)
+    def worktree(self, clone, branch):
+        """Where the branch is checked out (the clone or one of its worktrees), else None."""
+        listed = git("worktree", "list", "--porcelain", cwd=clone, check=False).stdout
+        path = None
+        for line in listed.splitlines():
+            if line.startswith("worktree "):
+                path = Path(line[9:])
+            elif line == f"branch refs/heads/{branch}":
+                return path
+        return None
 
     def default_branch(self, name):
         return self.get(name, "defaultBranch", "main")
@@ -306,7 +308,7 @@ def check_facts(root, report, repos, readmes, statuses):
                 report("doneBranches", f"{where}: open, but the subproject is done")
             clone = repos.clone(repo)
             if clone is None:
-                print(f"INFO: {where}: no clone of {repo} on this machine; skipped")
+                print(f"INFO: {where}: no clone of {repo} on this machine (repo.{repo}.path in {LOCAL_CONFIG}); skipped")
                 continue
             if not repos.fetch(repo):
                 print(f"INFO: couldn't fetch {repo}; remote checks may be stale")
@@ -317,14 +319,8 @@ def check_facts(root, report, repos, readmes, statuses):
                 else:
                     report("worktrees", f"{where}: no such branch in {clone} or its remote")
                 continue
-            current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
-            path = clone if current == branch else repos.worktree(repo, branch)
-            listed = git("worktree", "list", "--porcelain", cwd=clone, check=False).stdout
-            have = {Path(l[9:]).resolve() for l in listed.splitlines() if l.startswith("worktree ")}
-            if path is None:
-                print(f"INFO: {where}: set local.root in {LOCAL_CONFIG} to check its worktree")
-            elif path.resolve() not in have:
-                report("worktrees", f"{where}: no worktree at {path}")
+            if repos.worktree(clone, branch) is None:
+                report("worktrees", f"{where}: not checked out in {clone} or any of its worktrees")
             remote = repos.ref(clone, branch)
             if remote is None:
                 report("remoteBranch", f"{where}: not on the remote (never pushed, or deleted)")
@@ -851,8 +847,7 @@ def dirty_lines(root):
             clone = repos.clone(repo)
             if clone is None:
                 continue
-            current = git("branch", "--show-current", cwd=clone, check=False).stdout.strip()
-            path = clone if current == branch else repos.worktree(repo, branch)
+            path = repos.worktree(clone, branch)
             if path and path.is_dir() and git("status", "--porcelain", cwd=path, check=False).stdout.strip():
                 lines.append(f"uncommitted changes in {repo} {branch} ({path})")
             remote = repos.ref(clone, branch)

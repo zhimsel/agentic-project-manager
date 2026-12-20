@@ -16,7 +16,7 @@ Ask the user, one question at a time, offering a recommended answer where there 
 2. **Owner:** their handle (used in "Waiting on" lists) and display name.
 3. **Meta home:** `separate` (recommended: the meta is its own repo, sessions start in it) or `branch` (an unrelated branch of the main code repo, worth it only when one repo dominates).
 4. **Directory:** where the meta repo goes; for `branch`, the worktree beside the code repo.
-5. **Repos:** the code repos the project touches, and what each holds.
+5. **Repos:** the code repos the project touches: what each holds, its default branch, whether sessions may push it (`ask`, `always` or `never`), and where its clone is on this machine (look where the user's own instructions say clones live, or ask).
 6. **External docs:** whether people read the project's state somewhere outside the meta (a notes vault, a wiki) that should be kept current.
    If yes, ask where they live and how they're edited.
 7. **Goals:** what the project is for and what "done" looks like, in a few lines.
@@ -27,10 +27,12 @@ If the directory already holds project files (`STATUS.md`, `DECISIONS.md`, `AGEN
 
 1. Run `pm init <dir> --name <name> --person <handle> --person-name "<name>" --mode <mode>`; it prints the files it wrote.
    It refuses to overwrite existing files, except that an existing `.gitignore` gains the lines pm needs.
-2. External docs: `git config -f <dir>/pm.conf features.externalDocs true`, and write where they live and how they're edited into `.pm/overlays/coordinator.md`.
+2. Repos: for each, `git config -f <dir>/pm.conf repo.<name>.defaultBranch <branch>` and `repo.<name>.push <policy>`; for each clone found, `git config -f <dir>/pm.local.conf repo.<name>.path <full path>`.
+   If the user's own instructions don't say where clones usually live, propose a line for them (don't edit them).
+3. External docs: `git config -f <dir>/pm.conf features.externalDocs true`, and write where they live and how they're edited into `.pm/overlays/coordinator.md`.
    If the user's agent tool doesn't load `AGENTS.md` (an old version, or a setting turned off), tell them how to update it or turn the setting on; add a tool-specific instructions file that imports `AGENTS.md` only if they can't.
-3. Fill `AGENTS.md`'s Context, Goals and Repos from the interview; leave the rest for the user.
-4. Run `pm check <dir>`; it must print `check: OK`.
+4. Fill `AGENTS.md`'s Context, Goals and Repos from the interview; leave the rest for the user.
+5. Run `pm check <dir>`; it must print `check: OK`.
 
 ## 3. Commit
 
