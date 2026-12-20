@@ -214,9 +214,11 @@ Skills keep no changelogs: they would cost tokens on every load, and git log hol
 
 ### Adopting an existing project
 
-`/pm:adopt` is read-only until the user approves: `pm adopt --survey` reads the project, and the plan is drafted outside it, in the user's state directory (`pm adopt --plan` prints the path), so nothing in the project changes before the go-ahead.
+`/pm:adopt` is read-only until the user approves: `pm adopt --survey` reads the project, and the plan is drafted in a working directory the user picks before anything is written: by default `.pm/adopt/` (`pm adopt --plan` prints the draft's path there), kept out of git through `info/exclude`, so nothing tracked changes before the go-ahead and nothing sensitive leaves the project unless the user sends it elsewhere.
 The plan holds the survey, the interview's answers, the mapping (each existing file to its new place, or dropped, and why) and the steps, one commit each; a later session resumes from it instead of surveying again, re-surveying only what changed since.
 Once approved, the first steps commit the old state as is and move the plan into `.pm/adopt-plan.md`; every commit waits on the user's OK, and the last step deletes the plan.
+Every step stays reversible until the user confirms the result: the old state gets a local tag, files git doesn't track are backed up into the working directory before they change, and nothing is pushed until then, so a rollback is a local reset; a directory that isn't a git repo gets a backup warning the user must answer first.
+The project's old rules stay loaded during the conversion: the adopt skill wins on committing, pushing, tagging and branching, and every other rule that contradicts the core rules goes in the plan for the user to decide, so neither side wins silently.
 Checks that still fail are set to `level = info`, each with a task to tighten it, so adoption needn't be a big-bang rewrite.
 
 ### Self-improvement

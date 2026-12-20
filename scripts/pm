@@ -7,7 +7,6 @@ Python 3.9+ standard library and git only (AGENTS.md, "Principles").
 import argparse
 import datetime
 import getpass
-import hashlib
 import os
 import re
 import socket
@@ -673,11 +672,9 @@ def survey_git(root):
 
 
 def adopt_plan(root):
-    # Outside the project, so adopt writes nothing there before the user approves;
-    # per machine and user, like the survey's session, keyed by the project's path.
-    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    key = hashlib.sha1(str(root).encode()).hexdigest()[:8]
-    return Path(base) / "agentic-project-manager" / "adopt" / f"{root.name}-{key}.md"
+    # Inside the project, so sensitive content never leaves it; the adopt skill
+    # keeps the directory out of git through info/exclude, never .gitignore.
+    return root / ".pm" / "adopt" / "plan.md"
 
 
 def cmd_adopt(args):
@@ -993,7 +990,7 @@ def main(argv=None):
     mode.add_argument("--survey", action="store_true",
                       help="report how the directory differs from a pm project (read-only)")
     mode.add_argument("--plan", action="store_true",
-                      help="print where adopt keeps its plan until the user approves it (outside the project)")
+                      help="print the draft plan's path in adopt's default working directory (.pm/adopt/; the user may choose another)")
     p.set_defaults(func=cmd_adopt)
 
     p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")

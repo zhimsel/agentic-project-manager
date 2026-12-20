@@ -97,9 +97,14 @@ Moving an existing project to `pm`, with the user approving each step and nothin
 
 - **REQ-ADOPT-001** Read-only survey: `pm adopt --survey` MUST NOT change anything in the project, ignored files included.
 - **REQ-ADOPT-002** Survey content: the survey MUST report git state, layout gaps, existing skills, numbered decisions, old-shape lines, and every check as it would run once adopted.
-- **REQ-ADOPT-003** Plan outside: until the user approves, the adopt plan MUST live in the user's state directory, outside the project.
+- **REQ-ADOPT-003** Working directory: before writing any file, the adopt skill MUST have the user agree to a working directory; the draft plan and file backups MUST live there. `pm adopt --plan` MUST print the draft's path in the default working directory and create nothing. Default is `<project-dir>/.pm/adopt/` (which is also added to the repo's `.git/info/exclude` file, not `.gitignore`).
 - **REQ-ADOPT-004** Approval: the adopt skill MUST NOT commit before the user approves the plan, and each step MUST wait on the user's OK. Verified by review: an adopt pilot.
 - **REQ-ADOPT-005** Nothing lost: every rule and check of the old system MUST be kept, mapped, or listed as dropped. Verified by review: an adopt pilot's diff of old rules against the result.
+- **REQ-ADOPT-006** Rollback point: before the adopt skill's first change to a git repository, it MUST tag the old state with a local tag and MUST NOT push that tag without permission. Verified by review: an adopt pilot's tags.
+- **REQ-ADOPT-007** No existing git repo: if the project isn't already a git repository, then the adopt skill MUST warn the user to back it up, and MUST NOT change anything until the user confirms a backup or accepts the risk. Verified by review: an adopt run on a directory without git.
+- **REQ-ADOPT-008** Untracked files: before the adopt skill changes a file that git doesn't track, it MUST back it up. Verified by review: an adopt pilot's plan, under "Rollback".
+- **REQ-ADOPT-009** No push until confirmed: the adopt skill MUST NOT push the project before the user confirms the finished result. Verified by review: an adopt pilot's remote.
+- **REQ-ADOPT-010** Conflicting rules: the adopt plan MUST list each existing rule that contradicts the core rules or the adopt skill, and the user MUST decide each one; until the user confirms the result, the adopt skill MUST win on committing, pushing, tagging and branching. Verified by review: an adopt pilot's plan, under "Conflicts".
 
 ## Session state (CTX)
 
