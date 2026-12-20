@@ -5,6 +5,21 @@ It changes nothing in the project until you approve a written plan, and then com
 
 Install the plugin first ([Getting started](getting-started.md#install)), then start Claude Code in the project's meta directory and run `/pm:adopt`.
 
+> [!NOTE]
+> <u>**Choosing a model to run the adoption session with**</u>
+>
+> Adoption is mostly judgment: where each rule, skill and check belongs, which ones overlap, and what can go.
+> The quality of the survey and plan set the quality of everything after them; the conversion steps are mostly mechanical.
+>
+> Use a model that is capable of solid reasoning, at higher-than-normal effort, for the whole `/pm:adopt` session.
+> The `adopt` skill already hands bulk reading to a cheaper model, so there's no need to switch models for different steps.
+> Increase effort only if the plan comes out shallow (files mapped without a reason, or rules dropped without saying where they went).
+>
+> **Recommendation**: with Claude, use Opus 5.5 on high effort (or Fable if you're feeling spendy or have a _very_ complex or nuanced project).
+
+> [!TIP]
+> Start a fresh session for the `/pm:adopt` skill: the survey reads a lot, and unrelated context leaves less room for it.
+
 ## 1. Survey
 
 The skill runs `pm adopt --survey`, which reports, read-only:
