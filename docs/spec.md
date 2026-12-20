@@ -100,6 +100,11 @@ Moving an existing project to `pm`, with the user approving each step and nothin
 - **REQ-ADOPT-003** Plan outside: until the user approves, the adopt plan MUST live in the user's state directory, outside the project.
 - **REQ-ADOPT-004** Approval: the adopt skill MUST NOT commit before the user approves the plan, and each step MUST wait on the user's OK. Verified by review: an adopt pilot.
 - **REQ-ADOPT-005** Nothing lost: every rule and check of the old system MUST be kept, mapped, or listed as dropped. Verified by review: an adopt pilot's diff of old rules against the result.
+- **REQ-ADOPT-006** Rollback point: before the adopt skill's first change to a git repository, it MUST tag the old state with a local tag and MUST NOT push that tag. Verified by review: an adopt pilot's tags.
+- **REQ-ADOPT-007** No repository: if the project isn't a git repository, then the adopt skill MUST warn the user to back it up, and MUST NOT change anything until the user confirms a backup or accepts the risk. Verified by review: an adopt run on a directory without git.
+- **REQ-ADOPT-008** Untracked files: before the adopt skill changes a file git doesn't track, it MUST copy it outside the project. Verified by review: an adopt pilot's plan, under "Rollback".
+- **REQ-ADOPT-009** No push until confirmed: the adopt skill MUST NOT push the project before the user confirms the finished result. Verified by review: an adopt pilot's remote.
+- **REQ-ADOPT-010** Conflicting rules: the adopt plan MUST list each existing rule that contradicts the core rules or the adopt skill, and the user MUST decide each one; until the user confirms the result, the adopt skill MUST win on committing, pushing, tagging and branching. Verified by review: an adopt pilot's plan, under "Conflicts".
 
 ## Session state (CTX)
 
