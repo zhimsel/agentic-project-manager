@@ -5,6 +5,8 @@ The last step deletes it (git keeps it).
 
 **Surveyed at:** <the commit the survey saw, plus "and uncommitted changes" if any>
 **Approved:** <no, or who approved the mapping and steps, and when>
+**Working directory:** <`.pm/adopt/` (the default), or the directory the user chose instead>
+**Rollback:** <the local tag on the old state, or that the user backed up the directory or accepted the risk; backups of untracked files are in the working directory>
 
 ## Answers
 
@@ -23,6 +25,14 @@ The last step deletes it (git keeps it).
 ## Dropped
 
 <What the conversion loses (checks pm lacks, rules the core rules cover, skill changelogs), and why that's fine or where it goes instead.>
+
+## Conflicts
+
+Old rules that contradict the core rules or the adopt skill; the user decides each at the go-ahead.
+
+| Old rule | pm says | Recommendation                         | Decision |
+| -------- | ------- | -------------------------------------- | -------- |
+| <text>   | <text>  | <keep the project's, take pm's, merge> | <user's> |
 
 ## Steps
 
