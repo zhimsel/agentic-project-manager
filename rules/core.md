@@ -28,7 +28,7 @@ These rules apply to every session in it; the project's own rules are in its `AG
 - Where a rule goes: always-apply rules in `AGENTS.md`, one domain's procedure in a skill overlay (`.pm/overlays/<skill>.md`) or a subproject README, shared reference in `reference/` (or the directory `meta.reference` in `pm.conf` names).
 - Bulky output (command dumps, listings) goes to gitignored `raw/` or to a delegated session; only distilled results enter the context or committed files.
 - Pull the meta before a checkpoint, so two people's checkpoints of one subproject don't conflict.
-- Push the meta only as `meta.push` in `pm.conf` allows; push a code repo's default branch only as its `repo.<name>.push` allows.
+- Push the meta only as `meta.push` in `pm.conf` allows; push a code repo's branch only as `pm push-policy <repo> <branch>` allows.
 
 ## Git
 

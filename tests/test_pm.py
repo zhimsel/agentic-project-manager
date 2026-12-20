@@ -625,6 +625,59 @@ class AdoptSurveyTest(unittest.TestCase):
         self.assertTrue((self.root / "pm.conf").is_file())
 
 
+class PushPolicyTest(ProjectTest):
+    """`pm push-policy`: pushBranch rules, local before shared, then the repo's `push`."""
+
+    def policy(self, branch, repo="code"):
+        return pm("push-policy", repo, branch, cwd=self.root)
+
+    def rules(self, text):
+        self.edit("pm.conf", '[repo "code"]\n', '[repo "code"]\n' + text)
+
+    # REQ-CONF-006
+    def test_default_is_ask(self):
+        result = self.policy("main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("ask ("))
+
+    # REQ-CONF-006
+    def test_repo_push_is_every_branchs_default(self):
+        self.rules("\tpush = always\n")
+        self.assertTrue(self.policy("feature/x").stdout.startswith("always ("))
+
+    # REQ-CONF-006
+    def test_first_matching_rule_wins(self):
+        self.rules("\tpush = never\n\tpushBranch = main ask\n\tpushBranch = feature/* always\n\tpushBranch = * never\n")
+        self.assertTrue(self.policy("main").stdout.startswith("ask ("))
+        self.assertTrue(self.policy("feature/a/b").stdout.startswith("always ("))
+        self.assertTrue(self.policy("other").stdout.startswith("never (pm.conf: pushBranch = * never)"))
+
+    # REQ-CONF-006
+    def test_local_rules_come_first(self):
+        self.rules("\tpushBranch = main ask\n\tpushBranch = * always\n")
+        self.write("pm.local.conf", '[repo "code"]\n\tpushBranch = main always\n\tpushBranch = wip/* never\n')
+        self.assertTrue(self.policy("main").stdout.startswith("always (pm.local.conf:"))
+        self.assertTrue(self.policy("wip/x").stdout.startswith("never ("))
+        self.assertTrue(self.policy("other").stdout.startswith("always (pm.conf:"))
+
+    # REQ-CONF-006
+    def test_dotted_repo_name(self):
+        self.edit("pm.conf", '[repo "code"]', '[repo "co.de"]')
+        self.write("pm.local.conf", '[repo "co.de"]\n\tpushBranch = main never\n')
+        self.assertTrue(self.policy("main", repo="co.de").stdout.startswith("never ("))
+
+    # REQ-CONF-006
+    def test_malformed_rule(self):
+        self.rules("\tpushBranch = main maybe\n")
+        result = self.policy("main")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pushBranch must be", result.stderr)
+
+    # REQ-CONF-006
+    def test_unknown_repo(self):
+        self.assertEqual(self.policy("main", repo="nope").returncode, 2)
+
+
 class FactsTest(ProjectTest):
     """The fixture with its `code` repo: a clone with a remote, and alpha's branch in a worktree."""
 

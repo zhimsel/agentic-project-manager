@@ -6,6 +6,7 @@ Python 3.9+ standard library and git only (AGENTS.md, "Principles").
 
 import argparse
 import datetime
+import fnmatch
 import getpass
 import os
 import re
@@ -772,6 +773,47 @@ def cmd_dev(args):
     return 0
 
 
+PUSH_POLICIES = ("ask", "always", "never")
+
+
+def push_policy(root, repo, branch):
+    """(policy, why) for pushing a repo's branch.
+
+    `pushBranch` rules (`<glob> <policy>`, repeatable) from pm.local.conf come before
+    pm.conf's, so a machine's rule for a pattern beats the shared one; the first match
+    wins. Branch names can't hold whitespace, so splitting the value is unambiguous.
+    """
+    for name in (LOCAL_CONFIG, CONFIG):
+        f = root / name
+        if not f.is_file():
+            continue
+        out = git("config", "-f", str(f), "--get-all", f"repo.{repo}.pushBranch", cwd=root, check=False).stdout
+        for value in out.splitlines():
+            parts = value.split()
+            if len(parts) != 2 or parts[1] not in PUSH_POLICIES:
+                raise SystemExit(f"pm: {name}: repo.{repo}.pushBranch must be '<glob> <ask|always|never>', not '{value}'")
+            if fnmatch.fnmatchcase(branch, parts[0]):
+                return parts[1], f"{name}: pushBranch = {value}"
+    policy = read_config(root).get(f"repo.{repo}.push")
+    if policy is None:
+        return "ask", f"no rule matches and repo.{repo}.push is unset"
+    if policy not in PUSH_POLICIES:
+        raise SystemExit(f"pm: repo.{repo}.push must be ask, always or never, not '{policy}'")
+    return policy, f"repo.{repo}.push"
+
+
+def cmd_push_policy(args):
+    root = project_root(args.path)
+    if root is None:
+        return 2
+    if args.repo not in Repos(root, read_config(root)).names:
+        print(f"pm: no repo '{args.repo}' in {CONFIG} or {LOCAL_CONFIG}", file=sys.stderr)
+        return 2
+    policy, why = push_policy(root, args.repo, args.branch)
+    print(f"{policy} ({why})")
+    return 0
+
+
 def project_root(path):
     root = find_root(path)
     if root is None:
@@ -1001,6 +1043,12 @@ def main(argv=None):
     p = sub.add_parser("sync", help="fetch the meta and fast-forward it when it's behind (writes)")
     p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
     p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("push-policy", help="whether sessions may push a repo's branch: ask, always or never (read-only)")
+    p.add_argument("repo", help="the repo's name in pm.conf")
+    p.add_argument("branch", help="the branch to push")
+    p.add_argument("--path", default=".", help="a directory in the project (default: .)")
+    p.set_defaults(func=cmd_push_policy)
 
     p = sub.add_parser("dirty", help="unrecorded work in the meta; exit 1 if any")
     p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
