@@ -5,7 +5,8 @@ The last step deletes it (git keeps it).
 
 **Surveyed at:** <the commit the survey saw, plus "and uncommitted changes" if any>
 **Approved:** <no, or who approved the mapping and steps, and when>
-**Rollback:** <the local tag on the old state, or that the user backed up the directory or accepted the risk; where backups of untracked files are (default `.pm/adopt/`)>
+**Working directory:** <`.pm/adopt/` (the default), or the directory the user chose instead>
+**Rollback:** <the local tag on the old state, or that the user backed up the directory or accepted the risk; backups of untracked files are in the working directory>
 
 ## Answers
 

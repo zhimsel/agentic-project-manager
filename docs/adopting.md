@@ -25,10 +25,19 @@ Install the plugin first ([Getting started](getting-started.md#install)), then s
 Adoption stays reversible until you confirm the finished result:
 
 - In a git repo, the old state gets a local tag (`pm-pre-adopt`, or `pm-pre-adopt-<n>` if that's taken), and nothing is pushed until you confirm, so rolling back is `git reset --hard pm-pre-adopt`.
-- Files git doesn't track (ignored files, the tool's memory) are backed up before they change.
+- Files git doesn't track (ignored files, the tool's memory) are backed up into the working directory before they change.
 - In a directory that isn't a git repo, the skill warns you first and waits until you confirm you've backed the directory up, or that you accept the risk.
 
-## 1. Survey
+## 1. Working directory
+
+Before it writes anything, the skill asks where its working files (the draft plan, backups of files git doesn't track) should go, and waits for your answer:
+
+- the default, `.pm/adopt/` inside the project, kept out of git through `.git/info/exclude` (local, never committed), so nothing sensitive leaves the project;
+- or any other directory you name.
+
+`pm adopt --plan` prints where the draft goes by default.
+
+## 2. Survey
 
 The skill runs `pm adopt --survey`, which reports, read-only:
 
@@ -39,15 +48,13 @@ The skill runs `pm adopt --survey`, which reports, read-only:
 
 It then reads what the survey points at (instruction files, dashboards, a few READMEs, skills, scripts, hooks), and finds every repo, branch and worktree the project uses.
 
-The draft plan and any backups go in `.pm/adopt/` inside the project, kept out of git through `.git/info/exclude` (local, never committed), so nothing sensitive leaves the project.
-The skill tells you before creating it, and keeps them somewhere else if you'd rather.
 A later session resumes from it instead of surveying again.
 
-## 2. Interview
+## 3. Interview
 
 It asks only what the survey didn't settle, one question at a time, each with a recommended answer: the same questions as `/pm:init` (name, owner, where the meta lives, repos, external docs).
 
-## 3. Plan and go-ahead
+## 4. Plan and go-ahead
 
 The plan maps each existing file to its new place, or lists it as dropped and why, and lists the steps, one commit each.
 
@@ -70,12 +77,12 @@ The usual order:
 Nothing changes until you approve the plan.
 Changes to it go into the plan first.
 
-## 4. Convert
+## 5. Convert
 
 For each step, the skill makes the change, runs `pm check`, shows you a summary, and commits only after your OK.
 Checks the project can't pass yet are set to `level = info`, each with a task to tighten it later, so adoption needn't be a single big rewrite.
 
-## 5. Finish
+## 6. Finish
 
 `pm check --facts` passes, apart from the relaxed checks.
 The skill reports what changed and how to roll back, and asks you to confirm the result; only then does it push.

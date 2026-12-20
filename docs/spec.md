@@ -97,7 +97,7 @@ Moving an existing project to `pm`, with the user approving each step and nothin
 
 - **REQ-ADOPT-001** Read-only survey: `pm adopt --survey` MUST NOT change anything in the project, ignored files included.
 - **REQ-ADOPT-002** Survey content: the survey MUST report git state, layout gaps, existing skills, numbered decisions, old-shape lines, and every check as it would run once adopted.
-- **REQ-ADOPT-003** Working files: until the user confirms the result, the adopt plan's draft and backups MUST live in the project's `.pm/adopt/`, kept out of git through its `info/exclude` file (never `.gitignore`), unless the user chose another place; `pm adopt --plan` MUST print the draft's default path and create nothing.
+- **REQ-ADOPT-003** Working directory: before writing any file, the adopt skill MUST have the user accept the default working directory, the project's `.pm/adopt/` (kept out of git through its `info/exclude` file, never `.gitignore`), or choose another; until the user confirms the result, the draft plan and backups MUST live there. `pm adopt --plan` MUST print the draft's path in the default directory and create nothing.
 - **REQ-ADOPT-004** Approval: the adopt skill MUST NOT commit before the user approves the plan, and each step MUST wait on the user's OK. Verified by review: an adopt pilot.
 - **REQ-ADOPT-005** Nothing lost: every rule and check of the old system MUST be kept, mapped, or listed as dropped. Verified by review: an adopt pilot's diff of old rules against the result.
 - **REQ-ADOPT-006** Rollback point: before the adopt skill's first change to a git repository, it MUST tag the old state with a local tag and MUST NOT push that tag without permission. Verified by review: an adopt pilot's tags.

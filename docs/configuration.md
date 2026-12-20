@@ -115,7 +115,7 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 | ------------------------------- | ------------------------------------------------------------------------------------------- |
 | `pm check [--facts]`            | The checks above. Exit 1 on errors.                                                         |
 | `pm init`                       | Create the project skeleton (writes; no commit). `/pm:init` runs it.                        |
-| `pm adopt --survey` / `--plan`  | Survey an existing project, or print where the adopt plan is drafted (read-only).           |
+| `pm adopt --survey` / `--plan`  | Survey an existing project, or print the adopt draft's default path (read-only).            |
 | `pm context [--adapter <name>]` | What the session-start hook injects: core rules and this session's state.                   |
 | `pm sync`                       | Fetch the meta and fast-forward it when it's behind and clean (writes).                     |
 | `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any. |

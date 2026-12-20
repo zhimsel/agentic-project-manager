@@ -990,7 +990,7 @@ def main(argv=None):
     mode.add_argument("--survey", action="store_true",
                       help="report how the directory differs from a pm project (read-only)")
     mode.add_argument("--plan", action="store_true",
-                      help="print where adopt drafts its plan until the user approves it (.pm/adopt/, kept out of git)")
+                      help="print the draft plan's path in adopt's default working directory (.pm/adopt/; the user may choose another)")
     p.set_defaults(func=cmd_adopt)
 
     p = sub.add_parser("dev", help="whether this plugin runs from a checkout (development mode)")
