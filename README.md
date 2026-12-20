@@ -23,7 +23,8 @@ You drive it through a handful of skills and tools:
 
 ## Install
 
-See the [Getting Started](./docs/getting-started.md).
+See the [Getting Started](./docs/getting-started.md) guide.
+
 Requirements/compatibility:
 
 - A reasonably-modern version of `git`
