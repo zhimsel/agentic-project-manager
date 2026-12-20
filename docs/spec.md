@@ -40,6 +40,7 @@ How `pm` finds a project's root and merges its shared and per-machine settings.
 - **REQ-CONF-002** Outside a project: if no `pm.conf` is found, then `pm check` MUST exit 2 and say so.
 - **REQ-CONF-003** git-config format: `pm` MUST read `pm.conf` and `pm.local.conf` with `git config -f`; if one is malformed, then `pm` MUST stop with an error naming it.
 - **REQ-CONF-004** Local overrides: values in `pm.local.conf` MUST override `pm.conf` key by key.
+- **REQ-CONF-005** Clone paths: `pm` MUST locate a repo's clone only by its full `repo.<name>.path` (`~` and `{meta}` expanded), never by joining a directory and the repo's name; if it's unset, then the repo has no clone on this machine.
 
 ## Project checks (CHK)
 
@@ -69,7 +70,7 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 
 - **REQ-FACT-001** What counts as current: `pm` MUST treat as current `STATUS.md`, the reference directory (`meta.reference`, default `reference/`), and each README's Status and Depends lines, handoff notes and open tasks; it MUST NOT check done tasks and decisions as current.
 - **REQ-FACT-002** No clone: if a repo has no clone on this machine, then `pm` MUST skip it and say so as info.
-- **REQ-FACT-003** Branch and worktree: an `open` Branches row's branch MUST exist in the repo's clone, with a worktree at the configured path.
+- **REQ-FACT-003** Branch and worktree: an `open` Branches row's branch MUST exist in the repo's clone, checked out in the clone or one of its worktrees (as `git worktree list` reports them).
 - **REQ-FACT-004** Remote-only branch: if an `open` row's branch exists only on the remote, then `pm` MUST report it as info rather than as a missing worktree.
 - **REQ-FACT-005** Pushed: an `open` row's branch MUST be on the remote, with no unpushed commits.
 - **REQ-FACT-006** Behind base: an `open` row's branch more than `behindBase.max` commits behind its base MUST be reported.
@@ -90,6 +91,7 @@ What `pm init` creates, and what it must never overwrite or commit.
 - **REQ-INIT-004** Instructions file: `pm init` MUST create `AGENTS.md` and no tool-specific instructions file, and MUST NOT copy the core rules into the project.
 - **REQ-INIT-005** Local files ignored: `pm init` MUST gitignore `pm.local.conf`, `raw/` and `.gitlock`, adding to an existing `.gitignore` rather than replacing it.
 - **REQ-INIT-006** No machine paths committed: files `pm init` creates for committing MUST NOT contain the machine's paths.
+- **REQ-INIT-007** Repos recorded: the init skill MUST write a `[repo "<name>"]` section to `pm.conf` for each repo the user names, and each clone it finds on this machine as `repo.<name>.path` in `pm.local.conf`. Verified by review: an init run.
 
 ## Adopt (ADOPT)
 

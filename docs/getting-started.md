@@ -59,24 +59,24 @@ See [design.md](design.md) for more info on design specifics.
 2. Answer its interview, one question at a time: the project's name, your handle and name, where the meta lives (its own repo, or a branch of your main code repo), the code repos it touches, external docs, and the goals.
 3. Review the files it shows you; it commits them after your go-ahead.
 
-Then finish two things `/pm:init` leaves to you:
+`/pm:init` writes each code repo into `pm.conf`, and where its clone is on this machine into `pm.local.conf`, so branch tables and `pm check --facts` know them:
 
-- Add each code repo to `pm.conf`, so branch tables and `pm check --facts` know them:
+```ini
+; pm.conf
+[repo "infra"]
+	defaultBranch = main
+	push = ask
+```
 
-  ```ini
-  [repo "infra"]
-  	defaultBranch = main
-  ```
+```ini
+; pm.local.conf (gitignored)
+[local]
+	me = alex
+[repo "infra"]
+	path = ~/dev/infra
+```
 
-- Tell `pm` where your clones live on this machine, in `pm.local.conf`:
-
-  ```ini
-  [local]
-  	root = ~/dev
-  	me = alex
-  ```
-
-  `/pm:init` already writes `me`; `root` is the directory that holds your clones (`~/dev/infra` above).
+On another machine, sessions find the clones (your own instructions can say where they usually live) and add their paths to that machine's `pm.local.conf`.
 
 Sessions start in the meta repo, so give them access to the code repos as extra directories (`--add-dir`, or `additionalDirectories` in the project's `.claude/settings.json`).
 

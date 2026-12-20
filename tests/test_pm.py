@@ -634,9 +634,9 @@ class FactsTest(ProjectTest):
     def setUp(self):
         super().setUp()
         dev = self.root.parent
-        self.write("pm.local.conf", f"[local]\n\troot = {dev}\n")
         self.remote = dev / "code.git"
         self.clone = dev / "code"
+        self.write("pm.local.conf", f'[repo "code"]\n\tpath = {self.clone}\n')
         subprocess.run(GIT + ["init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
         subprocess.run(GIT + ["clone", "-q", str(self.remote), str(self.clone)], check=True, capture_output=True)
         self.code_git("checkout", "-q", "-b", "main")
@@ -671,7 +671,7 @@ class FactsTest(ProjectTest):
     # REQ-FACT-003
     def test_missing_worktree(self):
         self.code_git("worktree", "remove", str(self.worktree))
-        self.assertFact("worktrees", "no worktree at")
+        self.assertFact("worktrees", "not checked out in")
 
     # REQ-FACT-003
     def test_missing_branch(self):
@@ -779,6 +779,33 @@ class FactsTest(ProjectTest):
         result = self.facts()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("no clone of code", result.stdout)
+
+    # REQ-FACT-002, REQ-CONF-005
+    def test_no_path_is_no_clone(self):
+        self.write("pm.local.conf", "")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("no clone of code on this machine (repo.code.path", result.stdout)
+
+    # REQ-CONF-005
+    def test_dotted_repo_name_and_path(self):
+        dotted = self.clone.parent / "code.v2.d"
+        self.clone.rename(dotted)
+        self.code_git("worktree", "repair", cwd=dotted)
+        self.edit("pm.conf", '[repo "code"]', '[repo "co.de"]')
+        self.edit("projects/alpha/README.md", "| code | alpha-build", "| co.de | alpha-build")
+        self.write("pm.local.conf", f'[repo "co.de"]\n\tpath = {dotted}\n')
+        result = self.facts()
+        self.assertNotIn("no clone of", result.stdout)
+        self.assertNotIn("[worktrees]", result.stdout)
+
+    # REQ-FACT-003
+    def test_worktree_anywhere(self):
+        moved = self.clone.parent / "elsewhere" / "alpha"
+        moved.parent.mkdir()
+        self.code_git("worktree", "move", str(self.worktree), str(moved))
+        result = self.facts()
+        self.assertNotIn("[worktrees]", result.stdout)
 
     # REQ-CTX-004
     def test_dirty_branch(self):

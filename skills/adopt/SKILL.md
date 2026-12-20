@@ -24,7 +24,7 @@ Never write, stage or commit anything in `<dir>` (the old state, the plan, any s
 ## 2. Interview
 
 Ask, one question at a time, only what the survey didn't settle, offering the survey's answer as the recommendation: the questions in `${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md` ("Interview"): name, owner, meta mode (a linked worktree of a code repo suggests `branch`), repos, external docs.
-Record the answers in the plan's `## Answers`.
+Record the answers in the plan's `## Answers`; step 3 writes the repos as `/pm:init` does, clone paths included.
 
 ## 3. Mapping and steps
 

@@ -11,7 +11,7 @@ The last step deletes it (git keeps it).
 - Name: <project name>
 - Owner: <handle>, <display name>
 - Meta mode: <separate or branch>
-- Repos: <name: what it holds, remote, default branch; one per line>
+- Repos: <name: what it holds, remote, default branch, push policy, clone path on this machine; one per line>
 - External docs: <none, or where they live and how they're edited>
 
 ## Mapping
