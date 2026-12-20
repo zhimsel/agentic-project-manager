@@ -8,24 +8,25 @@ description: Convert an existing project (its own status, decision, notes or rul
 Converts an existing project into a pm project (the layout `pm init` creates).
 The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below); `<dir>` is the project's meta directory.
 
-**Read-only until approved.** Before the go-ahead, nothing in `<dir>` changes: the plan lives outside it, at the path `pm adopt --plan <dir>` prints (the scratch plan).
-Never write, stage or commit anything in `<dir>` (the old state, the plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
+**Read-only until approved.** Before the go-ahead, nothing in `<dir>` changes except the working directory: the draft plan (the path `pm adopt --plan <dir>` prints) and backups go in `<dir>/.pm/adopt/`, kept out of git by a line in the file `git rev-parse --git-path info/exclude` names (never `.gitignore`; add it after `git init` in a directory without git, before the first commit).
+Tell the user before creating it, and keep the files where they say instead if they'd rather; record that place in the plan.
+Never write, stage or commit anything else in `<dir>` (the old state, the approved plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
 
 **Reversible until confirmed.** Nothing is pushed until the user confirms the finished result (6. Finish), so rolling back stays local.
 If `<dir>` isn't a git repo, warn the user before anything changes that the conversion rewrites and deletes files, ask them to back up the directory first, and go on only once they confirm they have, or that they accept the risk; record which in the plan's "Rollback".
-Before the conversion changes a file git doesn't track (an ignored file, the tool's memory), copy it beside the scratch plan.
+Before the conversion changes a file git doesn't track (an ignored file, the tool's memory), back it up into the working directory.
 
 **The project's old rules stay loaded** in this session, and may disagree with the core rules or this skill.
 Until the user confirms the result, this skill wins on committing, pushing, tagging and branching in `<dir>`; raise every other disagreement with the user (the plan's `## Conflicts`) rather than following either side.
 
 ## 1. Resume or survey
 
-- If `<dir>/.pm/adopt-plan.md` exists (the plan after approval), or else the scratch plan, resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
+- If `<dir>/.pm/adopt-plan.md` exists (the plan after approval), or else the draft (ask where, if the user keeps it outside `.pm/adopt/`), resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
   Its `## Steps` checklist says where to continue; an unticked step whose commit exists in `git log` was done but not ticked.
 - Otherwise run `pm adopt --survey <dir>`: git state, the layout's gaps, the project's own skills, numbered decisions, branches listed in prose, and every check as it would run once adopted.
   Then read what it points at, delegating bulk reading to a cheap model: the instructions files, the dashboard and decision files, a few subproject READMEs (and any long running logs), the project's skills, check scripts and hooks in the tool's project config, and the tool's memory for this directory.
   Find every repo, branch and worktree the project touches.
-- Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to the scratch plan (create its directory), paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
+- Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to the draft plan (create its directory and the exclude line), paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
   Update the plan as each later section is settled, so a session that stops can resume from it.
 
 ## 2. Interview
@@ -59,7 +60,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
 - **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.
 
-Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are; `git init` first if `<dir>` isn't a repo), then a local tag on it, `pm-pre-adopt` (or the next free `pm-pre-adopt-<n>`), never pushed: the rollback point; (2) the plan, moved from scratch into `<dir>/.pm/adopt-plan.md` (delete the scratch copy); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds; (4) rules; (5) the plugin enabled and a fresh session shown to load its skills, then skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO, together; (8) reference, memory and external docs; (9) delete the plan.
+Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are; `git init` first if `<dir>` isn't a repo), then a local tag on it, `pm-pre-adopt` (or the next free `pm-pre-adopt-<n>`), never pushed: the rollback point; (2) the plan, moved from the draft into `<dir>/.pm/adopt-plan.md` (delete the draft); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds; (4) rules; (5) the plugin enabled and a fresh session shown to load its skills, then skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO, together; (8) reference, memory and external docs; (9) delete the plan.
 
 ## 4. Go-ahead
 
@@ -76,8 +77,8 @@ If the user asks to push before Finish, say that first.
 ## 6. Finish
 
 1. `pm check --facts <dir>` prints `check: OK`, with relaxed checks listed as tasks.
-2. Report: what changed, what was dropped, what's left to tighten, and how to roll back (`git reset --hard <tag>`, then restore the copied untracked files).
+2. Report: what changed, what was dropped, what's left to tighten, and how to roll back (`git reset --hard <tag>`, then restore the backed-up untracked files).
 3. Ask the user to confirm the result.
-   Only then push (as `meta.push` allows, or if they ask) and delete the copies; the tag stays, local.
+   Only then push (as `meta.push` allows, or if they ask) and delete the working directory and its exclude line; the tag stays, local.
 4. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
 5. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").

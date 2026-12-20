@@ -124,5 +124,4 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 
 ## Files outside the project
 
-- `${XDG_STATE_HOME:-~/.local/state}/agentic-project-manager/adopt/`: adopt plans, before they're approved.
 - `${XDG_CONFIG_HOME:-~/.config}/agentic-project-manager/config`: `pm dev --record` answers, per plugin path.

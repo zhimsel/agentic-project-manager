@@ -609,15 +609,12 @@ class AdoptSurveyTest(unittest.TestCase):
         self.assertEqual(status, "")
 
     # REQ-ADOPT-003
-    def test_plan_outside_project(self):
-        env = {**os.environ, "XDG_STATE_HOME": str(self.root.parent / "state")}
+    def test_plan_in_project(self):
         result = subprocess.run([sys.executable, str(PM), "adopt", "--plan", str(self.root)],
-                                capture_output=True, text=True, env=env)
+                                capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        plan = Path(result.stdout.strip())
-        self.assertEqual(plan.parent, self.root.parent / "state" / "agentic-project-manager" / "adopt")
-        self.assertTrue(plan.name.startswith("old-"))
-        self.assertFalse(plan.exists())
+        self.assertEqual(Path(result.stdout.strip()), self.root / ".pm" / "adopt" / "plan.md")
+        self.assertFalse((self.root / ".pm" / "adopt").exists())
 
     # REQ-INIT-003
     def test_init_keep_existing(self):
