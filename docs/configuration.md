@@ -119,7 +119,7 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 | `pm sync`                       | Fetch the meta and fast-forward it when it's behind and clean (writes).                     |
 | `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any. |
 | `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.     |
-| `pm dev [--record yes\          | no]`                                                                                        |
+| `pm dev [--record yes\|no]`     | Whether the plugin runs from a writable checkout (development mode).                        |
 
 ## Files outside the project
 
