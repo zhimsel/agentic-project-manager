@@ -613,7 +613,7 @@ class AdoptSurveyTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(PM), "adopt", "--plan", str(self.root)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(Path(result.stdout.strip()), self.root / ".pm" / "adopt" / "plan.md")
+        self.assertEqual(Path(result.stdout.strip()), self.root.resolve() / ".pm" / "adopt" / "plan.md")
         self.assertFalse((self.root / ".pm" / "adopt").exists())
 
     # REQ-INIT-003
