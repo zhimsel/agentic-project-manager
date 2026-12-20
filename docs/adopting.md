@@ -25,7 +25,7 @@ Install the plugin first ([Getting started](getting-started.md#install)), then s
 Adoption stays reversible until you confirm the finished result:
 
 - In a git repo, the old state gets a local tag (`pm-pre-adopt`, or `pm-pre-adopt-<n>` if that's taken), and nothing is pushed until you confirm, so rolling back is `git reset --hard pm-pre-adopt`.
-- Files git doesn't track (ignored files, the tool's memory) are backed up into the working directory before they change.
+- Files git doesn't track (ignored files, the tool's memory) are backed up into the [working directory](#working-directory) (see below) before they change.
 - In a directory that isn't a git repo, the skill warns you first and waits until you confirm you've backed the directory up, or that you accept the risk.
 
 ## 1. Working directory
@@ -58,7 +58,7 @@ It asks only what the survey didn't settle, one question at a time, each with a 
 
 The plan maps each existing file to its new place, or lists it as dropped and why, and lists the steps, one commit each.
 
-Your project's own rules stay loaded while it converts, and some may contradict pm's core rules (when to push, how to commit, where handoffs go).
+The project's pre-existing rules/skills/etc (if any) _will_ naturally be loaded while it converts; some may contradict pm's core rules (when to push, how to commit, where handoffs go).
 The plan lists each of those under "Conflicts" with a recommendation, and you decide each one: keep yours (in `AGENTS.md`, which wins over the core rules), take pm's, or merge them.
 Until you confirm the result, the adopt skill's own rules win on committing, pushing, tagging and branching.
 
