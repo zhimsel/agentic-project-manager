@@ -32,12 +32,13 @@ Unknown keys are ignored.
 One section per code repo the project touches.
 Any key registers the repo; branch tables and `pm check --facts` only know registered repos.
 
-| Key             | Default         | Meaning                                                                                                         |
-| --------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `defaultBranch` | `main`          | The repo's main branch.                                                                                         |
-| `path`          | unset           | The clone's full path on this machine, in `pm.local.conf`; `~` and `{meta}` are expanded. Unset: no clone here. |
-| `pointerBranch` | `defaultBranch` | The branch `` `repo:path#heading` `` pointers in the project files are checked against.                         |
-| `push`          | unset           | `ask`, `always` or `never`: whether sessions may push the default branch. Unset means ask.                      |
+| Key             | Default         | Meaning                                                                                                                                       |
+| --------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultBranch` | `main`          | The repo's main branch.                                                                                                                       |
+| `path`          | unset           | The clone's full path on this machine, in `pm.local.conf`; `~` and `{meta}` are expanded. Unset: no clone here.                               |
+| `pointerBranch` | `defaultBranch` | The branch `` `repo:path#heading` `` pointers in the project files are checked against.                                                       |
+| `push`          | unset           | `ask`, `always` or `never`: whether sessions may push a branch no `pushBranch` rule matches. Unset means ask.                                 |
+| `pushBranch`    | none            | `<glob> <policy>`, repeatable: one branch pattern's policy. `pm.local.conf`'s rules are checked before `pm.conf`'s, and the first match wins. |
 
 ### `worktrees`
 
@@ -56,7 +57,8 @@ Where clones and worktrees usually live is prose, in `AGENTS.md` or your own ins
 | ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `features.externalDocs` | `false` | The project keeps docs outside the meta (a notes vault, a wiki) that the coordinator keeps current; where they live and how they're edited goes in `.pm/overlays/coordinator.md`. |
 
-`meta.push`, `repo.<name>.push` and `features.externalDocs` are read by the sessions following the skills, not enforced by code.
+`meta.push`, `repo.<name>.push`, `repo.<name>.pushBranch` and `features.externalDocs` are read by the sessions following the skills, not enforced by code.
+A glob's `*` matches `/` too, so `feature/*` covers `feature/a/b`; a machine's own rule for a pattern (in `pm.local.conf`) beats the shared one for the same pattern.
 
 ## Checks
 
@@ -110,16 +112,17 @@ Some also take a `max`.
 
 Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional project path (default `.`) and exits 2 outside a pm project.
 
-| Command                         | Does                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `pm check [--facts]`            | The checks above. Exit 1 on errors.                                                         |
-| `pm init`                       | Create the project skeleton (writes; no commit). `/pm:init` runs it.                        |
-| `pm adopt --survey` / `--plan`  | Survey an existing project, or print the adopt draft's default path (read-only).            |
-| `pm context [--adapter <name>]` | What the session-start hook injects: core rules and this session's state.                   |
-| `pm sync`                       | Fetch the meta and fast-forward it when it's behind and clean (writes).                     |
-| `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any. |
-| `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.     |
-| `pm dev [--record yes\          | no]`                                                                                        |
+| Command                          | Does                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`             | The checks above. Exit 1 on errors.                                                               |
+| `pm init`                        | Create the project skeleton (writes; no commit). `/pm:init` runs it.                              |
+| `pm adopt --survey` / `--plan`   | Survey an existing project, or print the adopt draft's default path (read-only).                  |
+| `pm context [--adapter <name>]`  | What the session-start hook injects: core rules and this session's state.                         |
+| `pm sync`                        | Fetch the meta and fast-forward it when it's behind and clean (writes).                           |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any.       |
+| `pm push-policy <repo> <branch>` | Whether sessions may push that branch (`ask`, `always` or `never`), and the rule that decided it. |
+| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.           |
+| `pm dev [--record yes\|no]`      | Whether the plugin runs from a writable checkout (development mode).                              |
 
 ## Files outside the project
 

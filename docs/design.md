@@ -94,7 +94,9 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [repo "infra"]
 	remote = git@github.com:example/infra.git
 	defaultBranch = main
-	push = ask                 ; ask | always | never: pushes to the default branch
+	push = ask                 ; ask | always | never: pushes of any branch no pushBranch rule matches
+	pushBranch = main ask      ; repeatable <glob> <policy>; pm.local.conf's rules first, first match wins
+	pushBranch = * always
 	pointerBranch = main       ; optional: the branch `repo:path` pointers resolve on (default: defaultBranch)
 [check "handoffLines"]         ; level: error | info | off, for gradual adoption
 	level = error
@@ -181,16 +183,17 @@ Windows isn't supported; bash with POSIX tools would have been the choice if it 
 
 Commands, all read-only unless noted:
 
-| Command                          | Does                                                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors. |
-| `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.       |
-| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                  |
-| `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                             |
-| `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                            |
-| `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                              |
-| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's.                                |
-| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`. |
+| Command                          | Does                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors.                       |
+| `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.                             |
+| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                                        |
+| `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
+| `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
+| `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
+| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's.                                                      |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`.                       |
+| `pm push-policy`                 | Resolves a repo branch's push policy from its `pushBranch` rules (`pm.local.conf`'s first) and `push`, so sessions don't each work out glob order. |
 
 ## Skills
 
