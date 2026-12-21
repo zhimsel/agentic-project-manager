@@ -83,6 +83,8 @@ Changes they ask for go into the plan first.
 ## 6. Convert
 
 For each step: make the change, run `pm check <dir>` (steps 3 on) and fix what that step owns, show the diff summary, and commit only after the user's OK, ticking the step in the plan in the same commit.
+Run the commit as its own command once `pm check` has passed, never chained after it: a chained commit lands even when the check fails.
+A fix to an earlier step is a `fixup!` commit that touches only files its target commit changed; anything else is a separate commit, so a later autosquash applies cleanly.
 Don't push, even where `meta.push` or an old rule allows it: a pushed step turns a rollback into a force-push.
 If the user asks to push before Finish, say that first.
 
