@@ -60,6 +60,17 @@ On merge, the "Release: tag and publish" workflow:
 1. Pushes `vX.Y.Z` (never moved once pushed), and moves `vX.Y`, `vX` and `latest` to the same commit.
 2. Publishes a GitHub release from the entry.
 
-If the job fails after pushing the tags, create the release by hand rather than re-running: `gh release create vX.Y.Z --verify-tag --title X.Y.Z --notes-file <(python3 .github/scripts/changelog.py notes X.Y.Z) --latest`.
+It pushes the tags with a deploy key, since the "Release tags" ruleset lets deploy keys create and move them but not `GITHUB_TOKEN`.
+The key is the `RELEASE_DEPLOY_KEY` secret in the `release` environment, which only `main` may use.
+To replace it:
+
+1. Generate a key pair with `ssh-keygen -t ed25519`.
+2. Add the public key as a deploy key with write access, and remove the old one.
+3. Store the private key with `gh secret set RELEASE_DEPLOY_KEY --env release`.
+4. Delete the local copies.
+
+If the workflow fails, fix the cause and run it by hand from `main`, naming the commit to release (its newest changelog entry is the version): `gh workflow run release.yaml --ref main -f ref=<commit>`.
+A run whose `vX.Y.Z` tag already went out keeps that tag, as long as it's on the same commit; if the GitHub release exists too, there's nothing left to do.
 
 Backports are done by hand: cherry-pick onto the old line and push only a new `vX.Y.Z`; never move `latest` or the tracking tags backwards.
+The workflow refuses a version older than the newest release for that reason.

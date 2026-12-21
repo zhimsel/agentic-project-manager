@@ -1,15 +1,28 @@
 # When a `type:release` PR merges: push the version and tracking tags, then publish the GitHub
-# release from the CHANGELOG.md entry.
-# It is one job because tags pushed with GITHUB_TOKEN don't trigger other workflows.
+# release from the CHANGELOG.md entry. Run it by hand (workflow_dispatch, from `main`) to
+# recover from a failed run.
+#
+# Tags go out with a deploy key: the "Release tags" ruleset lets deploy keys create and move
+# release tags, but not GITHUB_TOKEN. The key is RELEASE_DEPLOY_KEY in the `release`
+# environment, which only `main` may use. That's why the trigger is pull_request_target, not
+# pull_request: it runs `main`'s copy of this file with GITHUB_REF on `main`, so no PR branch
+# can change the code that reads the key. It never checks out PR code: only the merged commit,
+# already on `main`, or the commit given to a manual run.
 name: "Release: tag and publish"
 
 on:
-  pull_request:
+  pull_request_target:
     types:
       - closed
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, tag or branch to release; its CHANGELOG.md's newest entry is the version
+        required: true
+        type: string
 
 permissions:
-  contents: write # pushes tags, creates the release
+  contents: write # creates the release
 
 # Two releases never run at once; a later one waits rather than cancels.
 concurrency:
@@ -19,12 +32,22 @@ concurrency:
 jobs:
   release:
     name: Release / Publish
-    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'type:release')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'type:release'))
     runs-on: ubuntu-latest
+    environment: release
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          # Every tag, to find the newest release, and any commit a manual run names.
+          fetch-depth: 0
+      - name: Check out the commit to release
+        env:
+          REF: ${{ inputs.ref || github.event.pull_request.merge_commit_sha }}
+        run: |
+          git checkout -q --detach "$(git rev-parse --verify "${REF}^{commit}")"
       - name: Read the new version
         id: version
         run: |
@@ -35,17 +58,29 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          tag="v${VERSION}"
           minor="v${VERSION%.*}"
-          major="v${minor%.*}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # No force: a release never moves an existing vX.Y.Z.
-          git tag "v${VERSION}"
-          git push origin "refs/tags/v${VERSION}"
+          major="${minor%.*}"
+          # A re-run after the version tag went out keeps it; a tag never moves to another commit.
+          if existing=$(git rev-parse -q --verify "refs/tags/${tag}^{commit}"); then
+            if [ "${existing}" != "$(git rev-parse HEAD)" ]; then
+              echo "::error::${tag} already tags ${existing}, not this commit."
+              exit 1
+            fi
+          else
+            # Moving the tracking tags backwards would downgrade everyone: backports stay by hand.
+            newest=$(git tag -l 'v*.*.*' --sort=-v:refname | grep -v -- - | head -n 1)
+            if [ -n "${newest}" ] && [ "$(printf '%s\n' "${newest}" "${tag}" | sort -V | tail -n 1)" != "${tag}" ]; then
+              echo "::error::${tag} is older than ${newest}; release backports by hand (CONTRIBUTING.md)."
+              exit 1
+            fi
+            git tag "${tag}"
+            git push origin "refs/tags/${tag}"
+          fi
           # The tracking tags move on every release.
-          for tag in "${minor}" "${major}" latest; do
-            git tag -f "${tag}"
-            git push -f origin "refs/tags/${tag}"
+          for t in "${minor}" "${major}" latest; do
+            git tag -f "${t}"
+            git push -f origin "refs/tags/${t}"
           done
       - name: Publish the GitHub release
         env:
