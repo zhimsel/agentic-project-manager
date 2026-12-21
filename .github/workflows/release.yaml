@@ -1,19 +1,20 @@
-# When a `type:release` PR merges: push the version and tracking tags, then publish the GitHub
-# release from the CHANGELOG.md entry. Run it by hand (workflow_dispatch, from `main`) to
-# recover from a failed run.
+# When a push to `main` changes CHANGELOG.md and its newest entry has no tag yet (a release PR
+# merged): push the version and tracking tags, then publish the GitHub release from that entry.
+# Run it by hand (workflow_dispatch, from `main`) to recover from a failed run.
 #
 # Tags go out with a deploy key: the "Release tags" ruleset lets deploy keys create and move
 # release tags, but not GITHUB_TOKEN. The key is RELEASE_DEPLOY_KEY in the `release`
-# environment, which only `main` may use. That's why the trigger is pull_request_target, not
-# pull_request: it runs `main`'s copy of this file with GITHUB_REF on `main`, so no PR branch
-# can change the code that reads the key. It never checks out PR code: only the merged commit,
-# already on `main`, or the commit given to a manual run.
+# environment, which only `main` may use. A push to `main` runs `main`'s own copy of this file,
+# so only reviewed code can read the key. pull_request_target would too, but GitHub blocks it on
+# public repos by default.
 name: "Release: tag and publish"
 
 on:
-  pull_request_target:
-    types:
-      - closed
+  push:
+    branches:
+      - main
+    paths:
+      - CHANGELOG.md
   workflow_dispatch:
     inputs:
       ref:
@@ -22,7 +23,7 @@ on:
         type: string
 
 permissions:
-  contents: write # creates the release
+  contents: read
 
 # Two releases never run at once; a later one waits rather than cancels.
 concurrency:
@@ -30,33 +31,66 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Outside the environment, so changelog edits that release nothing (notes a PR left under the
+  # Unreleased link) don't wait for the environment's required reviewer.
+  check:
+    name: Release / Check
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Every tag, to see whether the version is out, and any commit a manual run names.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the new version
+        id: version
+        env:
+          REF: ${{ inputs.ref || github.sha }}
+        run: |
+          sha=$(git rev-parse --verify "${REF}^{commit}")
+          git checkout -q --detach "${sha}"
+          version=$(python3 .github/scripts/changelog.py version)
+          # A manual run always goes on: the release job keeps a tag that's already out.
+          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ] || ! git rev-parse -q --verify "refs/tags/v${version}" > /dev/null; then
+            release=true
+          else
+            release=false
+            echo "v${version} is already out: nothing to release."
+          fi
+          {
+            echo "sha=${sha}"
+            echo "version=${version}"
+            echo "release=${release}"
+          } >> "${GITHUB_OUTPUT}"
+
   release:
     name: Release / Publish
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'type:release'))
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: write # creates the release
     steps:
       - uses: actions/checkout@v7
         with:
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
-          # Every tag, to find the newest release, and any commit a manual run names.
+          # Every tag, to find the newest release, and the commit to release.
           fetch-depth: 0
       - name: Check out the commit to release
         env:
-          REF: ${{ inputs.ref || github.event.pull_request.merge_commit_sha }}
+          SHA: ${{ needs.check.outputs.sha }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
-          git checkout -q --detach "$(git rev-parse --verify "${REF}^{commit}")"
-      - name: Read the new version
-        id: version
-        run: |
-          version=$(python3 .github/scripts/changelog.py version)
-          python3 .github/scripts/changelog.py notes "${version}" > "${RUNNER_TEMP}/notes.md"
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          git checkout -q --detach "${SHA}"
+          python3 .github/scripts/changelog.py notes "${VERSION}" > "${RUNNER_TEMP}/notes.md"
       - name: Push the tags
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           tag="v${VERSION}"
           minor="v${VERSION%.*}"
@@ -85,7 +119,7 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           gh release create "v${VERSION}" --verify-tag --title "${VERSION}" \
             --notes-file "${RUNNER_TEMP}/notes.md" --latest

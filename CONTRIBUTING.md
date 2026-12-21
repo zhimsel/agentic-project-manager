@@ -88,7 +88,8 @@ That release must be at least a minor, since a patch never runs `/pm:upgrade` an
 
 ### What the release does
 
-On merge, the "Release: tag and publish" workflow:
+The "Release: tag and publish" workflow runs on every push to `main` that changes `CHANGELOG.md`.
+If the newest entry's version has no tag yet, as when a release PR merges, it:
 
 1. Pushes `vX.Y.Z` (never moved once pushed), and moves `vX.Y`, `vX` and `latest` to the same commit.
 2. Publishes a GitHub release from the entry.
