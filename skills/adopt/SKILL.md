@@ -86,9 +86,12 @@ If the user asks to push before Finish, say that first.
 
 ## 7. Finish
 
-1. `pm check --facts <dir>` prints `check: OK`, with relaxed checks listed as tasks.
-2. Report: what changed, what was dropped, what's left to tighten, and how to roll back (`git reset --hard <tag>`, then restore the backed-up untracked files).
-3. Ask the user to confirm the result.
+1. Audit, delegated to independent sessions on a strong model that didn't do the conversion, each comparing the rollback point with the result; fix what they find, each fix a step with the user's OK:
+   - rules: every old rule classified as kept, covered by the core rules or a pm skill, changed, or lost;
+   - decisions: every renamed or folded decision checked for lost clauses and for claims of current state that aren't true.
+2. `pm check --facts <dir>` prints `check: OK`, with relaxed checks listed as tasks.
+3. Report: what changed, what was dropped, what's left to tighten, and how to roll back (`git reset --hard <tag>`, then restore the backed-up untracked files).
+4. Ask the user to confirm the result.
    Only then push (as `meta.push` allows, or if they ask) and delete the working directory and its exclude line; the tag stays, local.
-4. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
-5. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").
+5. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
+6. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").
