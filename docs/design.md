@@ -143,7 +143,8 @@ An `open` branch that exists only on the remote (work from another machine) is r
 ## Decisions without numbers
 
 **[multi-user]** Numbered IDs (`D27`) collide when two people add decisions on separate branches, and the rule "never cite an ID alone" already makes names the real reference.
-A decision's ID is its short name (`### Deploy from main (2026-11-29)`), unique within the file, cited as "deploy from main" with a link.
+A decision's ID is its short name (`### Deploy from main`), unique within the file, cited as "deploy from main" with a link.
+Its date goes on a `**Last changed:**` line under the heading, not in it: the heading is the link anchor, and a date there would change, breaking every link, each time the entry is edited in place.
 The `decisions` check enforces unique names and an index matching the entries; `bareIds` flags old IDs (decision numbers, step or review numbers) cited without their name, once a project sets their pattern.
 A decision that changes is edited in place, not superseded by a new entry: git keeps the history, and an append-only file bloats.
 

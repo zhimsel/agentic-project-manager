@@ -62,7 +62,7 @@ What `pm check` enforces on a project's files, without changing them or contacti
 - **REQ-CHK-011** Waiting on: a README's `**Waiting on:**` line and a `- <name>:` line in `STATUS.md`'s "Waiting on" MUST exist together or not at all; any other shape of a "Waiting on" line or heading (`**Waiting on Alex:**`, `## Waiting on Alex`) MUST be reported.
 - **REQ-CHK-012** Last updated: while `STATUS.md` has uncommitted edits, its `Last updated` MUST be today.
 - **REQ-CHK-013** TODO hygiene: `TODO.md` MUST have no done items and no line over `todoLines.max`.
-- **REQ-CHK-014** Decisions index: `DECISIONS.md` entry names MUST be unique, and its index MUST list exactly the entries.
+- **REQ-CHK-014** Decisions index: `DECISIONS.md` entry names MUST be unique, MUST NOT end in a date, and its index MUST list exactly the entries.
 - **REQ-CHK-015** Links: relative Markdown links MUST resolve; links inside code MUST be ignored.
 - **REQ-CHK-016** Bare IDs: where `check.bareIds.pattern` is set, an ID matching it MUST NOT be cited without its name in the files every session reads.
 - **REQ-CHK-017** Unrecorded meta: `pm check` SHOULD report the meta's uncommitted changes and unpushed commits as info.

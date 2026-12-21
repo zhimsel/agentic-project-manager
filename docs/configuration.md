@@ -88,7 +88,7 @@ Some also take a `max`.
 | `links`        | error          | A relative Markdown link to a file that doesn't exist.                                                                               |
 | `doneTasks`    | info, max 2048 | A README whose done tasks take more than `max` bytes.                                                                                |
 | `branches`     | error          | A `## Branches` table row with the wrong columns, an unregistered repo, or a state other than `open`, `merged`, `dropped`.           |
-| `decisions`    | error          | Duplicate decision names in `DECISIONS.md`, or an index that doesn't match the entries.                                              |
+| `decisions`    | error          | Duplicate decision names in `DECISIONS.md`, a date in a name, or an index that doesn't match the entries.                            |
 | `bareIds`      | error          | An old-style ID cited alone; does nothing until `pattern` is set (a regex; write `[0-9]`, not `\d`).                                 |
 
 `pm check --facts` adds, using the clones on this machine (it fetches them first):

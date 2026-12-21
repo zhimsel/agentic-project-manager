@@ -28,7 +28,7 @@ Read `.pm/overlays/project.md` first if it exists: the project's additions win o
 
 - Delegate mechanical collection and distillation to a cheap model, design and decisions to a strong one; check a distillation's values against the raw source before presenting them.
 - At each completed task, tick it in the README (one line; the details stay in git) and commit.
-- Record decisions as they're made, each with its reason: local ones in the README's `## Decisions`, cross-cutting ones in `DECISIONS.md` (a `###` entry under its short name, plus an index line).
+- Record decisions as they're made, each with its reason: local ones in the README's `## Decisions`, cross-cutting ones in `DECISIONS.md` (a `###` entry under its short name, its `**Last changed:**` date under that, plus an index line).
   A decision that changes is edited in place.
 - Code goes on a branch in a worktree, beside the clone unless `AGENTS.md` or the user's instructions say otherwise; work there by absolute path.
   A worktree inside the meta must be gitignored there.

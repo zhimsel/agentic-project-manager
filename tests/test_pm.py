@@ -223,12 +223,17 @@ class DecisionsTest(ProjectTest):
 
     # REQ-CHK-014 REQ-RULE-003
     def test_index_matches(self):
-        self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
+        self.decisions(["[Deploy from main](#deploy-from-main)"], ["Deploy from main"])
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
 
     # REQ-CHK-014
+    def test_date_in_heading(self):
+        self.decisions(["[Deploy from main](#deploy-from-main-2026-11-29)"], ["Deploy from main (2026-11-29)"])
+        self.assertIssue("decisions", "move the date to a '**Last changed:**' line")
+
+    # REQ-CHK-014
     def test_entry_not_in_index(self):
-        self.decisions([], ["Deploy from main (2026-11-29)"])
+        self.decisions([], ["Deploy from main"])
         self.assertIssue("decisions", "DECISIONS.md:8: entry isn't in the index")
 
     # REQ-CHK-014

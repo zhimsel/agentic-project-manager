@@ -576,6 +576,10 @@ def anchor(heading):
     return text.replace(" ", "-")
 
 
+# A date in a decision's heading becomes part of its anchor.
+DATED_HEADING = re.compile(r"\(\d{4}-\d{2}-\d{2}\)\s*$")
+
+
 def check_decisions(root, report):
     """DECISIONS.md: entry names are unique, and the index lists exactly the entries."""
     lines = read_lines(root / "DECISIONS.md")
@@ -587,6 +591,9 @@ def check_decisions(root, report):
             on = line.rstrip() == "## Decisions"
         elif line.startswith("### ") and on:
             report.saw("decisions")
+            if DATED_HEADING.search(line):
+                report("decisions", f"DECISIONS.md:{n}: '{line[4:].strip()}': move the date to a "
+                       "'**Last changed:**' line under the heading, so editing the entry doesn't break links to it")
             name = anchor(line[4:])
             if name in entries:
                 report("decisions", f"DECISIONS.md:{n}: '{line[4:].strip()}' has the same name as line {entries[name]}")
