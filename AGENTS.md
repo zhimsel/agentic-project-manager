@@ -18,6 +18,7 @@ Design: [docs/design.md](docs/design.md).
 
 ## Markdown
 
+- Steps and enumerations get one item per line, as a Markdown list, never packed into one line (`(1) ...; (2) ...`): an edit to one item then diffs as one line.
 - `markdownlint` enforces the style ([`.markdownlint-cli2.yaml`](.markdownlint-cli2.yaml) says why each setting differs from the defaults), for example aligned tables: they're read raw in editors and diffs, not just rendered.
 
 ## Testing
