@@ -16,4 +16,4 @@ The pm skills and rules use generic terms; in Claude Code they mean:
 | the tool's project config       | `.claude/` in the project: `skills/`, `commands/`, hooks in `settings.json`                                             |
 | the tool's plugin settings      | `enabledPlugins`, `extraKnownMarketplaces` in `.claude/settings.json`; `--plugin-dir` for one session                   |
 | the tool's instructions file    | `CLAUDE.md` (current Claude Code also loads `AGENTS.md`)                                                                |
-| a non-interactive test session  | `claude -p`, with `Skill` in `--allowedTools`: without it the session can't list or load skills                         |
+| a non-interactive test session  | `claude -p --model haiku --effort low`, with `Skill` in `--allowedTools`: without it, no skills are listed or loaded    |
