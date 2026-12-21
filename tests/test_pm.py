@@ -419,6 +419,15 @@ class InitTest(unittest.TestCase):
             (root / ".gitignore").read_text(), "node_modules/\nraw/\n.gitlock\npm.local.conf\n"
         )
 
+    # REQ-INIT-005
+    def test_gitignore_rooted_lines_count(self):
+        root = self.tmp / "meta"
+        root.mkdir()
+        (root / ".gitignore").write_text("/.gitlock\n/raw/\n")
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((root / ".gitignore").read_text(), "/.gitlock\n/raw/\npm.local.conf\n")
+
 
 class RemoteTest(ProjectTest):
     """The fixture project with a remote: a bare clone, and a second clone to push from."""

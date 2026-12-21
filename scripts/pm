@@ -678,7 +678,9 @@ def cmd_init(args):
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.exists():  # .gitignore
             have = dest.read_text(encoding="utf-8")
-            missing = [l for l in text.splitlines() if l not in have.splitlines()]
+            # `/.gitlock` in the root .gitignore already covers `.gitlock` there.
+            ignored = {l.strip().lstrip("/") for l in have.splitlines()}
+            missing = [l for l in text.splitlines() if l.lstrip("/") not in ignored]
             if not missing:
                 continue
             text = have + ("" if have.endswith("\n") or not have else "\n") + "\n".join(missing) + "\n"
