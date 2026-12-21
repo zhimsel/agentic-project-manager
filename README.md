@@ -1,7 +1,9 @@
 # agentic-project-manager
 
 > [!WARNING]
-> **Status:** early development, not ready for use.
+> **Status:** open beta (v0.x).
+> Breaking changes may occur in minor releases until v1.0.
+> Pin a version and read the release notes before upgrading.
 
 A project-management system for large, agent-assisted projects that span several repos and branches.
 It keeps project meta (goals, status, decisions, subproject specs, handoffs) in its own git repo, apart from the code, and gives agent sessions the skills and checks to keep that meta current.
