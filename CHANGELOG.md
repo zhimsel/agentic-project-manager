@@ -12,30 +12,35 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 [Unreleased]: https://github.com/zhimsel/agentic-project-manager/compare/latest...HEAD
 [_UNRELEASED CHANGES_][Unreleased]
 
+## [0.2.0]
+
 > [!WARNING]
 > Every project must run `/pm:upgrade` once after updating to this release.
 >
 > <details>
 >
-> Until it does, sessions make no project meta changes and `pm check` fails with `pluginVersion`, so checkpoints can't pass
+> Until it does, sessions make no project meta changes and `pm check` fails with `pluginVersion`, so checkpoints can't pass.
 > Projects without `plugin.version` in `pm.conf` count as 0.1, and below 1.0 every minor release counts as major.
 >
-> This release changes nothing else a project holds, so the upgrade only records `plugin.version = 0.2` in `pm.conf`, in one commit.
+> This release changes nothing else a project holds, so the upgrade only records `plugin.version = 0.2` in `pm.conf` (`pm version --record`), in one commit.
 >
 > </details>
 
 ### Changed
 
-- Record the plugin version each project was last brought up to in `pm.conf`
-- **Breaking:** During startup/checks, compare installed plugin version with last recorded version (from `pm.conf`)
-    - _Minor releases will suggest `/pm:upgrade` at the next break._
-    - _Major releases will **require** `/pm:upgrade` before any further project meta changes_.
+- Record the plugin version a project was last brought up to as `plugin.version` in `pm.conf` ([#19])
+- **Breaking:** Compare the installed plugin version with the one `pm.conf` records, in sessions and `pm check` ([#19])
+    - _A minor gap suggests `/pm:upgrade` at the next break; a major gap blocks project meta changes until it runs._
 
 ### Added
 
-- Add `pm version`, which prints the recorded and installed versions and the gap
-- Add `pm version --record` to record the currently-used version
-- Add the `/pm:upgrade` skill to update the project meta against plugin changes
+- Add a `/pm:upgrade` skill, which updates a project from the release notes since its recorded version ([#19])
+- Add `pm version`, which prints the recorded and installed versions and the gap ([#19])
+- Add `pm version --record`, which records the installed version ([#19])
+- Add a `pluginVersion` check: an error for a major gap, info for a minor one ([#19])
+
+[0.2.0]: https://github.com/zhimsel/agentic-project-manager/releases/tag/v0.2.0
+[#19]: https://github.com/zhimsel/agentic-project-manager/pull/19
 
 ## [0.1.0]
 

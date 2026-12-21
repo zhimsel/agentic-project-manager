@@ -1,7 +1,7 @@
 {
   "name": "pm",
   "displayName": "project-manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Project management for large, agent-assisted projects that span several repos and branches.",
   "author": {
     "name": "Zach Himsel",
