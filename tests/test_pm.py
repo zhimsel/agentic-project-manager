@@ -774,6 +774,32 @@ class FactsTest(ProjectTest):
         self.assertFact("unclaimed", "branch stray", level="INFO")
         self.assertEqual(self.facts().returncode, 0)
 
+    # REQ-CONF-007
+    def test_invalid_meta_mode(self):
+        self.edit("pm.conf", "mode = separate", "mode = nested")
+        result = self.check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("meta.mode must be separate or branch", result.stderr)
+
+    # REQ-FACT-013
+    def test_meta_mode_branch_without_home(self):
+        self.edit("pm.conf", "mode = separate", "mode = branch")
+        self.commit()
+        self.assertFact("metaMode", "no repo with a clone on this machine shares")
+
+    # REQ-FACT-013
+    def test_meta_as_a_branch_of_a_repo(self):
+        self.code_git("fetch", "-q", str(self.root), "HEAD:meta")
+        meta = self.root.parent / "code.meta"
+        self.code_git("worktree", "add", "-q", str(meta), "meta")
+        shutil.copy(self.root / "pm.local.conf", meta / "pm.local.conf")
+        self.root = meta
+        self.assertFact("metaMode", "the meta is a branch of code's repository")
+        self.edit("pm.conf", "mode = separate", "mode = branch")
+        self.commit()
+        result = self.facts()
+        self.assertNotIn("[metaMode]", result.stdout)
+
     # REQ-FACT-009
     def test_hashes(self):
         real = self.code_git("rev-parse", "--short", "HEAD").strip()

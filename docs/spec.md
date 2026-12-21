@@ -43,6 +43,8 @@ How `pm` finds a project's root and merges its shared and per-machine settings.
 - **REQ-CONF-005** Clone paths: `pm` MUST locate a repo's clone only by its full `repo.<name>.path` (`~` and `{meta}` expanded), never by joining a directory and the repo's name; if it's unset, then the repo has no clone on this machine.
 - **REQ-CONF-006** Push policy: `pm push-policy <repo> <branch>` MUST return the policy of the first `repo.<name>.pushBranch` rule (`<glob> <ask|always|never>`) whose glob matches the branch, checking `pm.local.conf`'s rules before `pm.conf`'s; if none matches, then `repo.<name>.push`, or `ask` if that's unset; if a rule or `push` is malformed, then it MUST stop with an error naming it.
 
+- **REQ-CONF-007** Meta mode: `pm` MUST read `meta.mode` as `separate` (the default) or `branch`; if it's anything else, then `pm` MUST stop with an error naming it.
+
 ## Project checks (CHK)
 
 What `pm check` enforces on a project's files, without changing them or contacting a remote: the general mechanics first, then the checks file by file.
@@ -81,6 +83,8 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 - **REQ-FACT-010** Past dates: "until", "by", "due" and similar dates in current text MUST NOT be past.
 - **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` subproject.
 - **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file.
+
+- **REQ-FACT-013** Meta mode: `pm check --facts` MUST report a `meta.mode` of `branch` when no repo's clone on this machine shares the meta's git repository, and a `meta.mode` of `separate` when one does.
 
 ## Init (INIT)
 

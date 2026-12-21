@@ -23,7 +23,7 @@ Unknown keys are ignored.
 
 | Key              | Default     | Meaning                                                                                                       |
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `meta.mode`      | `separate`  | `separate` (the meta is its own repo) or `branch` (an unrelated branch of the main code repo). Informational. |
+| `meta.mode`      | `separate`  | `separate` (the meta is its own repo) or `branch` (an unrelated branch of a code repo); see `metaMode`.       |
 | `meta.push`      | unset       | `always` or `ask`: whether sessions may push the meta without asking. Unset, they push only when asked.       |
 | `meta.reference` | `reference` | The shared reference directory (inventories, query recipes), if it can't be called `reference/`.              |
 
@@ -105,6 +105,7 @@ Some also take a `max`.
 | `hashes`       | error         | A commit hash (7–12 or 40 hex characters) in current text that no repo has.                     |
 | `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                                 |
 | `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                                             |
+| `metaMode`     | error         | A `meta.mode` that doesn't match whether the meta is a branch of a repo in `pm.conf`.           |
 
 "Current text" is the part of the files that claims to be current: `STATUS.md`, the reference directory, each README's status and depends lines, handoff note and open tasks.
 

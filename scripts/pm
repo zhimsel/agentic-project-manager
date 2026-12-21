@@ -61,7 +61,9 @@ CHECKS = {
     "hashes": {"level": "error"},
     "pastDates": {"level": "error"},
     "waitsOnDone": {"level": "error"},
+    "metaMode": {"level": "error"},
 }
+META_MODES = ("separate", "branch")
 
 
 # Set inside git hooks; pm always works on the repo at `cwd`, never the hook's.
@@ -102,6 +104,18 @@ def read_config(root):
             key, _, value = entry.partition("\n")
             config[key] = value
     return config
+
+
+def meta_mode(config):
+    mode = config.get("meta.mode", "separate")
+    if mode not in META_MODES:
+        raise SystemExit(f"pm: {CONFIG}: meta.mode must be separate or branch, not '{mode}'")
+    return mode
+
+
+def common_dir(path):
+    out = git("rev-parse", "--git-common-dir", cwd=path, check=False)
+    return (Path(path) / out.stdout.strip()).resolve() if out.returncode == 0 else None
 
 
 def check_setting(config, name, field):
@@ -261,6 +275,16 @@ class Repos:
                 return out.stdout.strip()
         return None
 
+    def meta_home(self):
+        """The repo whose clone shares the meta's git repository (the meta is one of its
+        branches, in a worktree), or None: what `meta.mode = branch` claims."""
+        meta = common_dir(self.root)
+        for name in self.names:
+            clone = self.clone(name)
+            if meta and clone and common_dir(clone) == meta:
+                return name
+        return None
+
     def pointer_ref(self, name):
         clone = self.clone(name)
         branch = self.pointer_branch(name)
@@ -347,6 +371,13 @@ def check_facts(root, report, repos, readmes, statuses):
             if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
                 report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
 
+    home, mode = repos.meta_home(), meta_mode(report.config)
+    if mode == "branch" and home is None:
+        report("metaMode", f"meta.mode is branch, but no repo with a clone on this machine shares the meta's git "
+               f"repository (is its repo.<name>.path in {LOCAL_CONFIG}?)")
+    elif mode == "separate" and home:
+        report("metaMode", f"the meta is a branch of {home}'s repository; set meta.mode = branch")
+
     text = current_text(root, report.config, readmes)
     clones = [c for c in (repos.clone(r) for r in repos.names) if c] + [root]
     for f, n, line in text:
@@ -407,6 +438,7 @@ def cmd_check(args):
 
 def run_checks(root, report, facts=False):
     config = report.config
+    meta_mode(config)
     repos = Repos(root, config)
     readmes, statuses = {}, {}
     status_lines = read_lines(root / "STATUS.md")
