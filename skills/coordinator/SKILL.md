@@ -1,6 +1,6 @@
 ---
 name: coordinator
-description: Start or check in as a pm project's coordinator - the session mode that sees every subproject, keeps STATUS.md, TODO.md and DECISIONS.md current, tracks dated items and what waits on each person, applies pending external doc updates, and suggests what's next. Use when the user says "you're the coordinator", asks for an overall status report, next steps, upcoming deadlines or what's waiting on them across subprojects, or types /pm:coordinator.
+description: Start or check in as a pm project's coordinator - the session mode that sees every workstream, keeps STATUS.md, TODO.md and DECISIONS.md current, tracks dated items and what waits on each person, applies pending external doc updates, and suggests what's next. Use when the user says "you're the coordinator", asks for an overall status report, next steps, upcoming deadlines or what's waiting on them across workstreams, or types /pm:coordinator.
 ---
 
 # coordinator
@@ -9,21 +9,21 @@ Run from the meta repo's root; the CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`p
 Read `.pm/overlays/coordinator.md` first if it exists: the project's additions (for example, where external docs live and how they're edited) win over this file.
 
 The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`) and, when `features.externalDocs` is on, the external docs.
-It doesn't do subproject work: that runs in its own session (`/pm:project <name>`).
+It doesn't do a workstream's work: that runs in its own session (`/pm:workstream <name>`).
 
 ## Start
 
-1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check --facts`; fix mechanical issues as the `project` skill describes.
+1. `pm sync` (if it can't fast-forward, stop and ask), then `pm check --facts`; fix mechanical issues as the `workstream` skill describes.
 2. Read `STATUS.md` and `TODO.md`.
-   Read a subproject README only when its row, a dated item or a pending doc update calls for it.
-3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (`repo.<name>.path` in `pm.local.conf`) and log its default branch, plus the commits of each `open` row in the subprojects' `## Branches` tables not yet on it.
+   Read a workstream README only when its row, a dated item or a pending doc update calls for it.
+3. Recent history since the last check-in (default: about 3 days): `git log --oneline --since=<date>` in the meta; for each repo in `pm.conf`, fetch its clone (`repo.<name>.path` in `pm.local.conf`) and log its default branch, plus the commits of each `open` row in the workstreams' `## Branches` tables not yet on it.
    Flag work `STATUS.md` doesn't reflect yet, unpushed or long-unmerged branches, and pending `fixup!`/`squash!` commits.
-4. Pending doc updates (external docs on): the `## Doc updates` sections of `projects/*/README.md`, skipping "None pending".
-5. Dated items: search `projects/`, the reference directory (`reference/`, or `meta.reference`) and `TODO.md` for dates from today to about six weeks out.
+4. Pending doc updates (external docs on): the `## Doc updates` sections of `workstreams/*/README.md`, skipping "None pending".
+5. Dated items: search `workstreams/`, the reference directory (`reference/`, or `meta.reference`) and `TODO.md` for dates from today to about six weeks out.
    Drop past and settled ones; flag a date a newer note contradicts.
 6. Open lessons in `.pm/lessons.md`, if any.
 7. Report in about 25 lines:
-   - one line per active subproject, with notable recent commits;
+   - one line per active workstream, with notable recent commits;
    - dated items, sorted by date;
    - what waits on each person (`local.me` first);
    - pending doc updates and open lessons;
@@ -33,9 +33,9 @@ It doesn't do subproject work: that runs in its own session (`/pm:project <name>
 
 ## While working
 
-- External docs: apply pending updates as the overlay describes, then mark them applied in the subproject README ("None pending"); keep the docs current as changes land, pointing at the meta or the code rather than copying volatile details.
+- External docs: apply pending updates as the overlay describes, then mark them applied in the workstream README ("None pending"); keep the docs current as changes land, pointing at the meta or the code rather than copying volatile details.
 - Record cross-cutting decisions in `DECISIONS.md` (by short name, edited in place), new dates or priorities in `STATUS.md`; commit and push as `meta.push` allows.
-- Subproject work comes up: note it in that README's tasks and suggest `/pm:project <name>`.
+- Work for a workstream comes up: note it in that README's tasks and suggest `/pm:workstream <name>`.
 - Lessons: when development mode is on (core rules, "Skills improve themselves"), take open lessons upstream; otherwise list them for the maintainer.
 
 ## Checkpoint

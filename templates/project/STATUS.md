@@ -2,16 +2,16 @@
 
 Last updated: {{date}}
 
-## Projects
+## Workstreams
 
-| Project | Status | Depends on | Notes |
-| ------- | ------ | ---------- | ----- |
+| Workstream | Status | Depends on | Notes |
+| ---------- | ------ | ---------- | ----- |
 
 ## Waiting on
 
-One line per subproject that waits on a person: `- <subproject>: <handle>: <what>`.
+One line per workstream that waits on a person: `- <workstream>: <handle>: <what>`.
 
 ## Ideas
 
-| Project | Status | Depends on | Notes |
-| ------- | ------ | ---------- | ----- |
+| Workstream | Status | Depends on | Notes |
+| ---------- | ------ | ---------- | ----- |

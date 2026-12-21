@@ -35,15 +35,15 @@ To run it yourself as a bare `pm`, link that script onto your `PATH`.
 
 A **project** is one "meta" repo holding various files for tracking project state/context/metadata (mostly in Markdown), separate from the code repos the project actually works on:
 
-| File                        | Holds                                                                    |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `pm.conf`                   | Project config, committed ([reference](configuration.md)).               |
-| `pm.local.conf`             | Per-machine config (where repos live, who you are), gitignored.          |
-| `AGENTS.md`                 | The project's own rules: context, goals, repos, conventions.             |
-| `STATUS.md`                 | The dashboard: one row per subproject, what's next, what waits on whom.  |
-| `DECISIONS.md`              | Cross-cutting decisions, each with its reason.                           |
-| `TODO.md`                   | Small items with no subproject home.                                     |
-| `projects/<name>/README.md` | One **subproject** (a workstream): goal, tasks, decisions, handoff note. |
+| File                           | Holds                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `pm.conf`                      | Project config, committed ([reference](configuration.md)).              |
+| `pm.local.conf`                | Per-machine config (where repos live, who you are), gitignored.         |
+| `AGENTS.md`                    | The project's own rules: context, goals, repos, conventions.            |
+| `STATUS.md`                    | The dashboard: one row per workstream, what's next, what waits on whom. |
+| `DECISIONS.md`                 | Cross-cutting decisions, each with its reason.                          |
+| `TODO.md`                      | Small items with no workstream home.                                    |
+| `workstreams/<name>/README.md` | One **workstream**: goal, tasks, decisions, handoff note.               |
 
 Sessions read these files at the start, keep them current while working, and leave a short **handoff** snapshot at the end, so the next session resumes from files rather than from memory.
 Git keeps the history; the files hold only the current state.
@@ -85,22 +85,22 @@ Sessions start in the meta repo, so give them access to the code repos as extra 
 `/pm:coordinator` is the main way to manage the project as a whole.
 Start a session in the meta repo with it, and it reads the dashboard, the recent history across the meta and the code repos, dated items and open lessons, then reports what changed, what waits on each person, and three or four suggested next steps.
 
-The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`): ask it to reprioritize, record a decision that spans several subprojects, or review where things stand.
-It doesn't do a subproject's work itself: it notes the work in that subproject's tasks and suggests a session for it.
-That split isn't strict the other way: subproject sessions do meta work too, keeping their own README and `STATUS.md` row current, recording cross-cutting decisions in `DECISIONS.md`, and working across subprojects when the task calls for it.
+The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`): ask it to reprioritize, record a decision that spans several workstreams, or review where things stand.
+It doesn't do a workstream's work itself: it notes the work in that workstream's tasks and suggests a session for it.
+That split isn't strict the other way: workstream sessions do meta work too, keeping their own README and `STATUS.md` row current, recording cross-cutting decisions in `DECISIONS.md`, and working across workstreams when the task calls for it.
 
-## Work on a subproject
+## Work on a workstream
 
-Start each session in the meta repo with `/pm:project <project-name>` (existing project names can be fuzzy-matched).
-The session syncs the meta, runs the checks, reads the dashboard and the subproject's README, and reports the status, the last handoff and a proposed next step in a few lines.
+Start each session in the meta repo with `/pm:workstream <name>` (workstream names can be fuzzy-matched).
+The session syncs the meta, runs the checks, reads the dashboard and the workstream's README, and reports the status, the last handoff and a proposed next step in a few lines.
 It then waits for your go-ahead before starting anything new.
-If you already know what you want to work on next, you can have the session start work immediately with `/pm:project <project-name>: <instructions>`.
+If you already know what you want to work on next, you can have the session start work immediately with `/pm:workstream <name>: <instructions>`.
 
 While it works, it ticks tasks off and commits them, records decisions with their reasons, and lists the branches it opens in the README's `## Branches` table.
 
 At a natural break, run `/pm:handoff`.
 It brings the files up to date, makes sure nothing lives only in the conversation (uncommitted work, open questions), and says whether `/compact` or `/clear` fits next.
-Compact when the next task builds on this one; clear at a milestone, then start again with `/pm:project <project-name>`.
+Compact when the next task builds on this one; clear at a milestone, then start again with `/pm:workstream <name>`.
 
 ## Other skills
 
@@ -113,6 +113,6 @@ Compact when the next task builds on this one; clear at a milestone, then start 
 
 ## Checks
 
-`pm check` checks the project files (a README per subproject, a dashboard row that matches it, short handoffs, working links, and more); `pm check --facts` also checks them against the code repos on this machine.
+`pm check` checks the project files (a README per workstream, a dashboard row that matches it, short handoffs, working links, and more); `pm check --facts` also checks them against the code repos on this machine.
 Sessions run them at the start and at each checkpoint.
 Each check can be relaxed to `info` or turned `off` in `pm.conf`: see [Configuration](configuration.md#checks).

@@ -1,23 +1,22 @@
 # pm core rules
 
-This session is in a project managed with `pm`: its meta (status, decisions, subproject READMEs, handoffs) lives in the meta repo, apart from the code.
+This session is in a project managed with `pm`: its meta (status, decisions, workstream READMEs, handoffs) lives in the meta repo, apart from the code.
 These rules apply to every session in it; the project's own rules are in its `AGENTS.md`, and win where they conflict.
 
 ## Pacing
 
-- No new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner (`pm.conf`, `role = owner`).
+- No new milestone, workstream or larger task without a go-ahead from the person who asked for the work, or an owner (`pm.conf`, `role = owner`).
   Finish the current step, report, propose what's next, and wait.
 - A correction applies to what it named; ask before extending it to other approved work.
 
 ## Sessions
 
-- Start with the `project` skill (`/pm:project <name>`) for one subproject, or the `coordinator` skill for the project as a whole.
+- Start with the `workstream` skill (`/pm:workstream <name>`) for one workstream, or the `coordinator` skill for the project as a whole.
 - Offer the `handoff` skill in one line at natural break points.
   Compact within one stream of work; clear the session at milestone boundaries, after a few compactions, or when switching to a task the current context doesn't help.
   Before a clear, the old session runs the `refresh` skill (so its handoff follows the current rules), then the `handoff` skill.
 - If a fresh session has to ask what the old one knew, the checkpoint missed it: add that to the README.
 - After changing the meta's rules or the plugin's skills, tell the user which running sessions should run the `refresh` skill.
-- Inside the meta, "project" and "subproject" both mean one workstream with its own README under `projects/`, unless the whole project is meant.
 
 ## Files
 
@@ -25,9 +24,9 @@ These rules apply to every session in it; the project's own rules are in its `AG
 - Cite names, branches, files and tags, not bare IDs or short hashes (rebases orphan hashes); a decision is cited by its short name.
 - No requester or date notes in prose ("(Alex, 2026-12-13)"): git has who and when; state the reason instead.
   Remove old ones when that text is next edited.
-- Where a rule goes: always-apply rules in `AGENTS.md`, one domain's procedure in a skill overlay (`.pm/overlays/<skill>.md`) or a subproject README, shared reference in `reference/` (or the directory `meta.reference` in `pm.conf` names).
+- Where a rule goes: always-apply rules in `AGENTS.md`, one domain's procedure in a skill overlay (`.pm/overlays/<skill>.md`) or a workstream README, shared reference in `reference/` (or the directory `meta.reference` in `pm.conf` names).
 - Bulky output (command dumps, listings) goes to gitignored `raw/` or to a delegated session; only distilled results enter the context or committed files.
-- Pull the meta before a checkpoint, so two people's checkpoints of one subproject don't conflict.
+- Pull the meta before a checkpoint, so two people's checkpoints of one workstream don't conflict.
 - Push the meta only as `meta.push` in `pm.conf` allows; push a code repo's branch only as `pm push-policy <repo> <branch>` allows.
 
 ## Git
@@ -39,7 +38,7 @@ These rules apply to every session in it; the project's own rules are in its `AG
   Never remove a lock you didn't create; if one looks stale, ask the user.
 - Never rewrite history (amend, rebase, reset, force-push) in any repo, the meta included, without the user's consent; correct earlier commits with `fixup!`/`amend!` commits.
   The project's `AGENTS.md` or the user's own instructions may allow more.
-- Code work goes on branches in worktrees (beside the clone, unless `AGENTS.md` or the user's instructions say otherwise); record each in its subproject's `## Branches` table.
+- Code work goes on branches in worktrees (beside the clone, unless `AGENTS.md` or the user's instructions say otherwise); record each in its workstream's `## Branches` table.
   A clone you find and use that `pm.local.conf` doesn't list gets its full path there (`repo.<name>.path`).
   Switch the session's own directory into one only where `worktrees.switch` in `pm.conf` is on, since it blocks edits to the meta; switch back before editing the meta or checkpointing.
 

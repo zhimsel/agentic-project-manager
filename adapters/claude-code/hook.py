@@ -83,7 +83,7 @@ def pre_compact(data):
     if data.get("trigger") == "auto":
         # Never block an automatic compaction: a full context could wedge the
         # session. Steer the summary instead (stdout becomes its instructions).
-        print("Keep: which pm subproject this session works on, its handoff state and next step, "
+        print("Keep: which pm workstream this session works on, its handoff state and next step, "
               "go-aheads given and questions still open, and any unrecorded work:\n" + dirty.stdout)
         return 0
     flag = marker(data.get("session_id", "unknown"))

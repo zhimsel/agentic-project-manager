@@ -58,12 +58,12 @@ What `pm check` enforces on a project's files, without changing them or contacti
 - **REQ-CHK-002** Limits: a check with a limit MUST read it from `check.<name>.max`; if it isn't a number, then `pm` MUST stop with an error.
 - **REQ-CHK-003** Clean result: when nothing is wrong, `pm check` MUST print only `check: OK` and exit 0.
 - **REQ-CHK-004** Read-only and offline: `pm check` without `--facts` MUST NOT change files or contact a remote.
-- **REQ-CHK-005** Subproject README: each `projects/<name>/` MUST have a `README.md` with a `**Status:**` line that starts with a known status.
-- **REQ-CHK-006** README sections: an open subproject's README MUST have Goal, Tasks and Handoff notes; a closed one MUST have Outcome, Decisions and Handoff notes.
+- **REQ-CHK-005** Workstream README: each `workstreams/<name>/` MUST have a `README.md` with a `**Status:**` line that starts with a known status.
+- **REQ-CHK-006** README sections: an open workstream's README MUST have Goal, Tasks and Handoff notes; a closed one MUST have Outcome, Decisions and Handoff notes.
 - **REQ-CHK-007** Handoff size: handoff notes over `handoffLines.max` non-blank lines MUST be reported.
 - **REQ-CHK-008** Done tasks: done tasks over `doneTasks.max` bytes in a README SHOULD be reported, at `info` level by default.
 - **REQ-CHK-009** Branches table: each `## Branches` row MUST have the five columns, a repo from `pm.conf` and a state of `open`, `merged` or `dropped`.
-- **REQ-CHK-010** Dashboard rows: `STATUS.md` MUST have exactly one row per subproject and no other rows; each row's status MUST match the README's, and its notes MUST be within `statusNotes.max`.
+- **REQ-CHK-010** Dashboard rows: `STATUS.md` MUST have exactly one row per workstream and no other rows; each row's status MUST match the README's, and its notes MUST be within `statusNotes.max`.
 - **REQ-CHK-011** Waiting on: a README's `**Waiting on:**` line and a `- <name>:` line in `STATUS.md`'s "Waiting on" MUST exist together or not at all; any other shape of a "Waiting on" line or heading (`**Waiting on Alex:**`, `## Waiting on Alex`) MUST be reported.
 - **REQ-CHK-012** Last updated: while `STATUS.md` has uncommitted edits, its `Last updated` MUST be today.
 - **REQ-CHK-013** TODO hygiene: `TODO.md` MUST have no done items and no line over `todoLines.max`.
@@ -82,11 +82,11 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 - **REQ-FACT-004** Remote-only branch: if an `open` row's branch exists only on the remote, then `pm` MUST report it as info rather than as a missing worktree.
 - **REQ-FACT-005** Pushed: an `open` row's branch MUST be on the remote, with no unpushed commits.
 - **REQ-FACT-006** Behind base: an `open` row's branch more than `behindBase.max` commits behind its base MUST be reported.
-- **REQ-FACT-007** Done subprojects: a `done` subproject MUST NOT have `open` Branches rows.
-- **REQ-FACT-008** Unclaimed branches: branches no subproject claims SHOULD be reported as info, except the meta's own branch where `meta.mode` is `branch`.
+- **REQ-FACT-007** Done workstreams: a `done` workstream MUST NOT have `open` Branches rows.
+- **REQ-FACT-008** Unclaimed branches: branches no workstream claims SHOULD be reported as info, except the meta's own branch where `meta.mode` is `branch`.
 - **REQ-FACT-009** Hashes: commit hashes cited in current text (7–12 or 40 hex characters in a code span) MUST resolve in some repo on the machine.
 - **REQ-FACT-010** Past dates: "until", "by", "due" and similar dates in current text MUST NOT be past.
-- **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` subproject.
+- **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` workstream.
 - **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file.
 
 - **REQ-FACT-013** Meta mode: `pm check --facts` MUST report a `meta.mode` of `branch` when no repo's clone on this machine shares the meta's git repository, and a `meta.mode` of `separate` when one does.
@@ -153,8 +153,8 @@ What the loaded rules and the shipped skills make every session do.
 - **REQ-RULE-001** Core rules size: `rules/core.md` SHOULD stay under 5,000 bytes, since every session pays for it.
 - **REQ-RULE-002** Overlays: every skill run inside an existing meta MUST read `.pm/overlays/<skill>.md` first.
 - **REQ-RULE-003** Decisions by name: decisions MUST be identified by their short names, not numbers.
-- **REQ-RULE-004** Go-ahead: a session MUST NOT start a new milestone, subproject or larger task without a go-ahead from whoever asked for the work, or an owner. Verified by review: the core rules and skills say so.
-- **REQ-RULE-005** Pull before checkpoint: the checkpoint routine MUST pull the meta before committing. Verified by review: the `project` skill's checkpoint steps.
+- **REQ-RULE-004** Go-ahead: a session MUST NOT start a new milestone, workstream or larger task without a go-ahead from whoever asked for the work, or an owner. Verified by review: the core rules and skills say so.
+- **REQ-RULE-005** Pull before checkpoint: the checkpoint routine MUST pull the meta before committing. Verified by review: the `workstream` skill's checkpoint steps.
 - **REQ-RULE-006** Switch back: the core rules MUST say that a session switched into a worktree under `worktrees.switch` switches back before editing the meta.
 - **REQ-RULE-007** History: the core rules MUST forbid rewriting history in any repo, the meta included, without the user's consent, and MUST let a project's or user's own rules allow more. Verified by review: the core rules' Git section.
 

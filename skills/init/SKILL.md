@@ -1,6 +1,6 @@
 ---
 name: init
-description: Create a new pm project - interview the user, create the meta skeleton (pm.conf, AGENTS.md, STATUS.md, DECISIONS.md, TODO.md), commit it, and set up the first subproject. Use when the user wants to start managing a project with pm, set up project meta for a multi-repo effort, or types /pm:init. Not for a project that already keeps its own status or decision files (that's /pm:adopt).
+description: Create a new pm project - interview the user, create the meta skeleton (pm.conf, AGENTS.md, STATUS.md, DECISIONS.md, TODO.md), commit it, and set up the first workstream. Use when the user wants to start managing a project with pm, set up project meta for a multi-repo effort, or types /pm:init. Not for a project that already keeps its own status or decision files (that's /pm:adopt).
 ---
 
 # init
@@ -43,10 +43,10 @@ If the directory already holds project files (`STATUS.md`, `DECISIONS.md`, `AGEN
 3. Commit everything except `pm.local.conf` (it's gitignored: machine-local settings).
    Push only if the user asks, or once they've said the meta may be pushed without asking (`meta.push` in `pm.conf`).
 
-## 4. First subproject
+## 4. First workstream
 
-Offer to create the first subproject:
+Offer to create the first workstream:
 
-1. Copy `${CLAUDE_PLUGIN_ROOT}/templates/subproject/README.md` to `projects/<name>/README.md`, fill in what the user said, and replace or delete every `<...>` placeholder (the template's example lines included).
-2. Add its row to `STATUS.md`'s Projects table (or Ideas, for status `idea`), linked as `[<name>](projects/<name>/README.md)`.
+1. Copy `${CLAUDE_PLUGIN_ROOT}/templates/workstream/README.md` to `workstreams/<name>/README.md`, fill in what the user said, and replace or delete every `<...>` placeholder (the template's example lines included).
+2. Add its row to `STATUS.md`'s Workstreams table (or Ideas, for status `idea`), linked as `[<name>](workstreams/<name>/README.md)`.
 3. Run `pm check`, then commit.

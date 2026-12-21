@@ -1,3 +1,3 @@
 # TODO
 
-Small items with no subproject home; delete them when done.
+Small items with no workstream home; delete them when done.

@@ -1,7 +1,7 @@
-# <Subproject name>
+# <Workstream name>
 
 **Status:** <idea | not started | planning | in progress | blocked | done>
-**Depends on:** <links to other subprojects>
+**Depends on:** <links to other workstreams>
 **Repos touched:** <repos>
 
 ## Goal
@@ -28,7 +28,7 @@ Open tasks in full; done tasks one line each (details stay in git).
 
 ## Branches
 
-One row per branch the subproject works on, in landing order; `pm check --facts` compares them with the repos.
+One row per branch the workstream works on, in landing order; `pm check --facts` compares them with the repos.
 State: `open`, `merged` or `dropped`.
 
 | Repo | Branch | Base | Lands in | State |

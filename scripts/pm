@@ -26,7 +26,7 @@ BRANCH_STATES = ("open", "merged", "dropped")
 BRANCH_COLUMNS = ("Repo", "Branch", "Base", "Lands in", "State")
 STATUSES = ("idea", "not started", "planning", "in progress", "blocked", "done")
 REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
-# A closed subproject is compacted to its outcome, so it keeps different sections.
+# A closed workstream is compacted to its outcome, so it keeps different sections.
 DONE_SECTIONS = ("## Outcome", "## Decisions", "## Handoff notes")
 # "Waiting on" in a shape the waitingOn check can't compare: `**Waiting on Alex:**`, `## Waiting on Alex`.
 WAITING_VARIANT = re.compile(r"\s*(- )?\*\*Waiting on \S[^*]*:\*\*|## Waiting on\b")
@@ -185,7 +185,7 @@ def status_rows(status_lines):
     """
     rows = {}
     for line in status_lines:
-        m = re.match(r"\|\s*\[[^\]]*\]\(projects/([^/)]+)/README\.md\)", line)
+        m = re.match(r"\|\s*\[[^\]]*\]\(workstreams/([^/)]+)/README\.md\)", line)
         if not m or m.group(1) in rows:
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -339,7 +339,7 @@ def check_facts(root, report, repos, readmes, statuses):
                 continue
             where = f"{rel}:{n}: {repo} {branch}"
             if done:
-                report("doneBranches", f"{where}: open, but the subproject is done")
+                report("doneBranches", f"{where}: open, but the workstream is done")
             clone = repos.clone(repo)
             if clone is None:
                 print(f"INFO: {where}: no clone of {repo} on this machine (repo.{repo}.path in {LOCAL_CONFIG}); skipped")
@@ -366,7 +366,7 @@ def check_facts(root, report, repos, readmes, statuses):
                 report("behindBase", f"{where}: {behind} commits behind {base} (max {report.max('behindBase')})")
 
     home, mode = repos.meta_home(), meta_mode(report.config)
-    # The meta's own branch holds the project files, not work a subproject should claim.
+    # The meta's own branch holds the project files, not work a workstream should claim.
     meta_branch = git("branch", "--show-current", cwd=root, check=False).stdout.strip() if mode == "branch" else None
     for repo in repos.names:
         clone = repos.clone(repo)
@@ -377,7 +377,7 @@ def check_facts(root, report, repos, readmes, statuses):
             if repo == home and branch == meta_branch:
                 continue
             if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
-                report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
+                report("unclaimed", f"{repo}: branch {branch} isn't in any workstream's Branches table")
 
     if mode == "branch" and home is None:
         report("metaMode", f"meta.mode is branch, but no repo with a clone on this machine shares the meta's git "
@@ -452,13 +452,13 @@ def run_checks(root, report, facts=False):
     rows = status_rows(status_lines)
     waiting = section(status_lines, "## Waiting on")
 
-    projects = sorted(p for p in (root / "projects").glob("*/") if p.is_dir())
-    for project in projects:
-        name = project.name
-        readme = project / "README.md"
+    workstreams = sorted(p for p in (root / "workstreams").glob("*/") if p.is_dir())
+    for workstream in workstreams:
+        name = workstream.name
+        readme = workstream / "README.md"
         rel = readme.relative_to(root)
         if not readme.is_file():
-            report("readme", f"projects/{name}/ has no README.md")
+            report("readme", f"workstreams/{name}/ has no README.md")
             continue
         lines = read_lines(readme)
         readmes[readme] = lines
@@ -485,7 +485,7 @@ def run_checks(root, report, facts=False):
                    f"(max {report.max('handoffLines')}); rewrite them as a snapshot")
 
         if name not in rows:
-            report("statusRow", f"STATUS.md: no row for projects/{name}")
+            report("statusRow", f"STATUS.md: no row for workstreams/{name}")
         else:
             row_status, notes = rows[name]
             if len(notes) > report.max("statusNotes"):
@@ -534,8 +534,8 @@ def run_checks(root, report, facts=False):
         if re.match(r"## Waiting on\s*\S", l):
             report("waitingOn", f"STATUS.md:{n}: '{l.strip()}': the heading is '## Waiting on', with one '- <name>:' line per ask")
 
-    for name in sorted(set(rows) - {p.name for p in projects}):
-        report("statusRow", f"STATUS.md: row for projects/{name}, which doesn't exist")
+    for name in sorted(set(rows) - {p.name for p in workstreams}):
+        report("statusRow", f"STATUS.md: row for workstreams/{name}, which doesn't exist")
 
     if report.on("lastUpdated") and (root / "STATUS.md").is_file():
         dirty = git("diff", "--quiet", "HEAD", "--", "STATUS.md", cwd=root, check=False).returncode != 0
@@ -620,7 +620,7 @@ def check_bare_ids(root, report):
     except re.error as e:
         raise SystemExit(f"pm: {CONFIG}: check.bareIds.pattern: {e}")
     files = [root / f for f in ("AGENTS.md", "STATUS.md", "TODO.md", "DECISIONS.md")]
-    files += sorted((root / "projects").glob("*/README.md")) + sorted((root / ".pm" / "overlays").glob("*.md"))
+    files += sorted((root / "workstreams").glob("*/README.md")) + sorted((root / ".pm" / "overlays").glob("*.md"))
     for f in files:
         for n, line in enumerate(read_lines(f), 1):
             if line.startswith("#") or bare.match(line.strip().strip("|").strip()):
@@ -693,14 +693,14 @@ def cmd_init(args):
             text = have + ("" if have.endswith("\n") or not have else "\n") + "\n".join(missing) + "\n"
         dest.write_text(text, encoding="utf-8")
         written.append(rel)
-    (root / "projects").mkdir(exist_ok=True)
+    (root / "workstreams").mkdir(exist_ok=True)
 
     for rel in sorted(written):
         print(rel)
     return 0
 
 
-LAYOUT = ("pm.conf", "AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", "projects/", "reference/", ".pm/")
+LAYOUT = ("pm.conf", "AGENTS.md", "STATUS.md", "DECISIONS.md", "TODO.md", "workstreams/", "reference/", ".pm/")
 # Decisions cited by number (D27, ADR-3) rather than by name.
 NUMBERED_DECISION = re.compile(r"#+\s+\[?[A-Z]{1,4}-?\d+\b")
 # Lines in an older shape than pm's, each with what adopt makes of them.
@@ -773,8 +773,8 @@ def cmd_adopt(args):
             out.append(f"- `{s.parent.relative_to(root)}`{same}")
 
     out += ["", "### Content", ""]
-    projects = [p for p in (root / "projects").glob("*/") if p.is_dir()]
-    out.append(f"- {len(projects)} subproject director{'y' if len(projects) == 1 else 'ies'} in `projects/`.")
+    workstreams = [p for p in (root / "workstreams").glob("*/") if p.is_dir()]
+    out.append(f"- {len(workstreams)} workstream director{'y' if len(workstreams) == 1 else 'ies'} in `workstreams/`.")
     numbered = [l for l in read_lines(root / "DECISIONS.md") if NUMBERED_DECISION.match(l)]
     if numbered:
         out.append(f"- `DECISIONS.md`: {len(numbered)} numbered decision(s), to rename by short name "
@@ -956,7 +956,7 @@ def dirty_lines(root):
     elif counts[0]:
         lines.append(f"{counts[0]} meta commit(s) not pushed")
     repos = Repos(root, read_config(root))
-    for readme in sorted((root / "projects").glob("*/README.md")):
+    for readme in sorted((root / "workstreams").glob("*/README.md")):
         for _, cells in branch_rows(read_lines(readme)):
             if len(cells) != len(BRANCH_COLUMNS) or cells[4] != "open" or cells[0] not in repos.names:
                 continue

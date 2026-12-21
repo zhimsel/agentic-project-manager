@@ -75,11 +75,11 @@ Some also take a `max`.
 
 | Check          | Default        | Flags                                                                                                                                |
 | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `readme`       | error          | A `projects/<name>/` directory without a `README.md`.                                                                                |
+| `readme`       | error          | A `workstreams/<name>/` directory without a `README.md`.                                                                             |
 | `statusLine`   | error          | A README without a `**Status:**` line starting with `idea`, `not started`, `planning`, `in progress`, `blocked` or `done`.           |
 | `sections`     | error          | An open README missing `## Goal`, `## Tasks` or `## Handoff notes` (a closed one: `## Outcome`, `## Decisions`, `## Handoff notes`). |
 | `handoffLines` | error, max 15  | A handoff note longer than `max` lines.                                                                                              |
-| `statusRow`    | error          | A subproject without a `STATUS.md` row, a row without a subproject, or statuses that disagree.                                       |
+| `statusRow`    | error          | A workstream without a `STATUS.md` row, a row without a workstream, or statuses that disagree.                                       |
 | `statusNotes`  | error, max 250 | A dashboard row's notes longer than `max` characters.                                                                                |
 | `waitingOn`    | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", the reverse, or another shape of either.    |
 | `lastUpdated`  | error          | A changed `STATUS.md` whose `Last updated:` isn't today.                                                                             |
@@ -99,12 +99,12 @@ Some also take a `max`.
 | `remoteBranch` | error         | An `open` branch not on the remote.                                                             |
 | `unpushed`     | error         | An `open` branch with unpushed commits.                                                         |
 | `behindBase`   | error, max 50 | An `open` branch more than `max` commits behind its base.                                       |
-| `doneBranches` | error         | An `open` branch in a `done` subproject.                                                        |
-| `unclaimed`    | info          | A local branch no subproject lists.                                                             |
+| `doneBranches` | error         | An `open` branch in a `done` workstream.                                                        |
+| `unclaimed`    | info          | A local branch no workstream lists.                                                             |
 | `pointers`     | error         | A `` `repo:path#heading` `` pointer to a file or heading that doesn't exist.                    |
 | `hashes`       | error         | A commit hash (7–12 or 40 hex characters) in current text that no repo has.                     |
 | `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                                 |
-| `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                                             |
+| `waitsOnDone`  | error         | Current text waiting on a workstream that's `done`.                                             |
 | `metaMode`     | error         | A `meta.mode` that doesn't match whether the meta is a branch of a repo in `pm.conf`.           |
 
 "Current text" is the part of the files that claims to be current: `STATUS.md`, the reference directory, each README's status and depends lines, handoff note and open tasks.
@@ -120,7 +120,7 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 | `pm adopt --survey` / `--plan`   | Survey an existing project, or print the adopt draft's default path (read-only).                  |
 | `pm context [--adapter <name>]`  | What the session-start hook injects: core rules and this session's state.                         |
 | `pm sync`                        | Fetch the meta and fast-forward it when it's behind and clean (writes).                           |
-| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Exit 1 if any.       |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Exit 1 if any.       |
 | `pm push-policy <repo> <branch>` | Whether sessions may push that branch (`ask`, `always` or `never`), and the rule that decided it. |
 | `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.           |
 | `pm dev [--record yes\|no]`      | Whether the plugin runs from a writable checkout (development mode).                              |

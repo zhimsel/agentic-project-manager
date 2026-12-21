@@ -5,7 +5,7 @@ description: Hygiene pass over a pm project's meta files - run pm check and fix 
 
 # prune
 
-Usage: `/pm:prune` (the whole project) or `/pm:prune <subproject>`.
+Usage: `/pm:prune` (the whole project) or `/pm:prune <workstream>`.
 Run from the meta repo's root, as the coordinator; the CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
 Read `.pm/overlays/prune.md` first if it exists: the project's additions win over this file.
 It edits the meta only, never code repos or external docs.
@@ -23,10 +23,10 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
 3. **Fix what `pm check` flags:**
    - Long handoff: rewrite it as the template's snapshot, moving lasting facts first.
    - Long `STATUS.md` row: one line of state plus the next step; details go to the README.
-   - `TODO.md`: delete done items; move subproject work to its README; give long items one line and a link.
+   - `TODO.md`: delete done items; move a workstream's work to its README; give long items one line and a link.
    - Done tasks too long: collapse them into a few "Done (details in git)" lines grouped by theme, keeping what a later task still needs.
-   - A `done` subproject not yet closed: close it as the `project` skill says.
-   - A `--facts` issue (worktrees, remote branches, hashes, past dates, pointers, waits on done subprojects): fix the claim, or reword history so it doesn't read as current; a branch that landed gets `merged` in its Branches row.
+   - A `done` workstream not yet closed: close it as the `workstream` skill says.
+   - A `--facts` issue (worktrees, remote branches, hashes, past dates, pointers, waits on done workstreams): fix the claim, or reword history so it doesn't read as current; a branch that landed gets `merged` in its Branches row.
 
    For a big README, delegate the rewrite to a cheap model with these rules, then have a second delegate diff it for lost facts and open tasks before committing.
 4. **Look for what `pm check` can't see**, and fix or report:
@@ -34,10 +34,10 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
    - dates in the past (targets, waiting items);
    - done tasks longer than one line, finished checklists or logs kept in Tasks;
    - `## Doc updates` items already applied in the external docs (check read-only): delete them, and list the real pending ones;
-   - `idea` subprojects outside the "Ideas" table, or others inside it.
-5. **Report only**, never change: code repos' branches no subproject claims (`unclaimed` notes), and stale rules in `AGENTS.md`.
+   - `idea` workstreams outside the "Ideas" table, or others inside it.
+5. **Report only**, never change: code repos' branches no workstream claims (`unclaimed` notes), and stale rules in `AGENTS.md`.
 6. Rerun `pm check --facts` until `check: OK`.
-   Commit one area per commit (`prune: memory`, `<subproject>: snapshot handoff`) and push as `meta.push` allows.
+   Commit one area per commit (`prune: memory`, `<workstream>: snapshot handoff`) and push as `meta.push` allows.
 7. Report in a few lines: sizes before and after (`STATUS.md`, `TODO.md`, the largest READMEs), what moved where, what waits on whom.
 
 ## Self-improve

@@ -1,6 +1,6 @@
 ---
 name: self-review
-description: Review a pm project's own management system (AGENTS.md, STATUS.md, DECISIONS.md, READMEs, overlays, the pm checks and core rules as this project uses them) and suggest improvements ranked by accuracy, then token efficiency, then agent-friendliness, then human-friendliness; apply them after a go-ahead. Use when the user asks to review, audit or improve the project's process or meta ("how could this work better"), every week or two, or types /pm:self-review. Not a review of the code the project produces. Not for one subproject's content (the project skill) or routine tidying (the prune skill).
+description: Review a pm project's own management system (AGENTS.md, STATUS.md, DECISIONS.md, READMEs, overlays, the pm checks and core rules as this project uses them) and suggest improvements ranked by accuracy, then token efficiency, then agent-friendliness, then human-friendliness; apply them after a go-ahead. Use when the user asks to review, audit or improve the project's process or meta ("how could this work better"), every week or two, or types /pm:self-review. Not a review of the code the project produces. Not for one workstream's content (the workstream skill) or routine tidying (the prune skill).
 ---
 
 # self-review

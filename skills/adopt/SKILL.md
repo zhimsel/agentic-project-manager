@@ -34,7 +34,7 @@ Resuming: look for the draft in the default directory; if it isn't there, ask wh
 - If `<dir>/.pm/adopt-plan.md` exists (the plan after approval), or else the draft in the working directory, resume from it: read it, compare its "Surveyed at" commit with `git log` and `git status` in `<dir>`, and re-survey only the paths that changed since.
   Its `## Steps` checklist says where to continue; an unticked step whose commit exists in `git log` was done but not ticked.
 - Otherwise run `pm adopt --survey <dir>`: git state, the layout's gaps, the project's own skills, numbered decisions, branches listed in prose, and every check as it would run once adopted.
-  Then read what it points at, delegating bulk reading to a cheap model: the instructions files, the dashboard and decision files, a few subproject READMEs (and any long running logs), the project's skills, check scripts and hooks in the tool's project config, and the tool's memory for this directory.
+  Then read what it points at, delegating bulk reading to a cheap model: the instructions files, the dashboard and decision files, a few workstream READMEs (and any long running logs), the project's skills, check scripts and hooks in the tool's project config, and the tool's memory for this directory.
   Find every repo, branch and worktree the project touches.
 - Copy `${CLAUDE_PLUGIN_ROOT}/templates/adopt-plan.md` to the draft plan in the working directory (create it, and the exclude line for the default), paste the survey and what reading found into `## Survey`, and fill "Surveyed at".
   Update the plan as each later section is settled, so a session that stops can resume from it.
@@ -51,10 +51,10 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
 - **Rules:**
     - The instructions file's project rules become `AGENTS.md`; add a tool-specific instructions file that imports it only if a fresh session shows the tool doesn't load `AGENTS.md` (current versions do).
     - Drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`.
-    - One domain's procedure goes to that skill's overlay or a subproject README.
+    - One domain's procedure goes to that skill's overlay or a workstream README.
     - Machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
 - **Conflicts:** an old rule that contradicts the core rules or this skill (rather than repeating or extending them) goes under `## Conflicts`, with both texts and a recommendation: keep the project's (in `AGENTS.md` or an overlay, which win over the core rules), take pm's, or merge them; the user decides them at the go-ahead.
-- **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `project`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
+- **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `workstream`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
   Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
   Rewrite every invocation of an old skill in the meta (`/<old name>`) to the pm skill that replaces it.
   Skill changelogs are dropped (git keeps them); a review skill's last run date goes to `.pm/self-review-log.md`.
@@ -66,9 +66,9 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   A superseded decision is folded into the one that replaced it.
   For each fold, find out whether the superseding decision is built yet, in the repos or the live system, not only in the meta's prose; if it isn't, the folded entry says so (the old state still runs, the new one is the target).
   Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
-- **Subprojects:** each workstream becomes `projects/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
-  A local subproject template becomes `.pm/templates/subproject/README.md`.
-- **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <subproject>: <handle>: <what>`, one ask per line.
+- **Workstreams:** each workstream becomes `workstreams/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
+  A local workstream template becomes `.pm/templates/workstream/README.md`.
+- **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <workstream>: <handle>: <what>`, one ask per line.
   A README's `**Waiting on <someone>:**` line becomes `**Waiting on:**`; READMEs and `STATUS.md` change in one commit, since the `waitingOn` check compares them.
 - **Reference:** shared reference moves to `reference/` only if nothing outside the meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
 - **Memory:** promoted into the meta, then deleted once the conversion lands.
@@ -84,7 +84,7 @@ Steps, one commit each, in this order unless the project needs another:
 4. Rules.
 5. The plugin enabled and a fresh session shown to load its skills (a throwaway non-interactive test session, on a cheap model at low effort, with its skill tool allowed, or it can't list them), then skills, overlays, hooks and check scripts.
 6. Decisions.
-7. Subprojects, dashboard and TODO, together.
+7. Workstreams, dashboard and TODO, together.
 8. Reference, memory and external docs.
 9. Delete the plan.
 

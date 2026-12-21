@@ -27,7 +27,7 @@ Don't run the steps below unless the user takes the suggestion or asks; suggest 
 
 ## Prepare
 
-1. **Checkpoint:** a project session runs the `project` skill's checkpoint; the coordinator updates `STATUS.md` and any README it changed.
+1. **Checkpoint:** a workstream session runs the `workstream` skill's checkpoint; the coordinator updates `STATUS.md` and any README it changed.
    The snapshot must name the next step, so a fresh session can resume from it.
 2. **Nothing only in context.** Run `${CLAUDE_PLUGIN_ROOT}/scripts/pm dirty` for the meta; in each code repo and worktree the session touched, check `git status --short` and `git log @{upstream}..`:
    - Uncommitted or unpushed work: commit and push it as the project's rules allow, or name it in the handoff snapshot and to the user.
@@ -35,9 +35,9 @@ Don't run the steps below unless the user takes the suggestion or asks; suggest 
    - Open questions, promises ("I'll check X after Y"), running background jobs and watched things: into the handoff snapshot or the README's tasks.
    - Lessons and corrections from this stretch: an overlay, `AGENTS.md`, or the core rules' self-improvement path, not the tool's memory.
    - Permissions granted in conversation (root, a push) don't survive: say so.
-3. **Report** in at most 5 lines: what's recorded where (commits), what's left open, and which fits: compact, or clear and resume with `/pm:project <name>` or `/pm:coordinator`.
+3. **Report** in at most 5 lines: what's recorded where (commits), what's left open, and which fits: compact, or clear and resume with `/pm:workstream <name>` or `/pm:coordinator`.
 
 ## After a compaction
 
-Before acting on the next request, reread `AGENTS.md`, `STATUS.md` and the session's subproject README (its handoff snapshot).
+Before acting on the next request, reread `AGENTS.md`, `STATUS.md` and the session's workstream README (its handoff snapshot).
 Trust those files over the summary where they differ.

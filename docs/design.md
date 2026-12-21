@@ -22,16 +22,16 @@ What held up there, and is kept:
 
 ## Concepts
 
-| Term          | Meaning                                                                                                                                        |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project       | One meta repo (or meta branch) holding the files below, plus the code repos it touches.                                                        |
-| Subproject    | One workstream with its own README: goal, scope, decisions, tasks, branches, handoff.                                                          |
-| Dashboard     | `STATUS.md`: one row per subproject, what's next, and what waits on each person.                                                               |
-| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the subproject's README.                                      |
-| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                   |
-| Handoff       | The ~10-line snapshot in a subproject README that the next session starts from.                                                                |
-| Coordinator   | A session's mode that works on the meta itself (cross-project status, priorities, reviews) rather than one subproject. Not a person or a role. |
-| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                             |
+| Term          | Meaning                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project       | One meta repo (or meta branch) holding the files below, plus the code repos it touches.                                                           |
+| Workstream    | One stream of work with its own README: goal, scope, decisions, tasks, branches, handoff.                                                         |
+| Dashboard     | `STATUS.md`: one row per workstream, what's next, and what waits on each person.                                                                  |
+| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the workstream's README.                                         |
+| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                      |
+| Handoff       | The ~10-line snapshot in a workstream README that the next session starts from.                                                                   |
+| Coordinator   | A session's mode that works on the meta itself (cross-workstream status, priorities, reviews) rather than one workstream. Not a person or a role. |
+| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                                |
 
 ## Project layout
 
@@ -42,9 +42,9 @@ pm.conf              project config (committed)
 AGENTS.md            project rules, loaded natively by the agent tool
 STATUS.md            dashboard
 DECISIONS.md         cross-cutting decisions, kept current
-TODO.md              small items with no subproject home
-projects/
-  <name>/README.md   one per subproject, from the template
+TODO.md              small items with no workstream home
+workstreams/
+  <name>/README.md   one per workstream, from the template
   <name>/*.md        topic files
 reference/           optional shared reference (inventories, query recipes); meta.reference renames it
 .pm/
@@ -65,7 +65,7 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 Two modes, set in `pm.conf`:
 
 - `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
-  Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set, so the `project` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
+  Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set, so the `workstream` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
 - `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
   Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
 
@@ -119,7 +119,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 
 ## Branch manifest
 
-Each subproject README gets a `## Branches` table; row order is landing order, and State is `open`, `merged` or `dropped`:
+Each workstream README gets a `## Branches` table; row order is landing order, and State is `open`, `merged` or `dropped`:
 
 ```text
 | Repo     | Branch        | Base         | Lands in     | State |
@@ -131,19 +131,19 @@ Each subproject README gets a `## Branches` table; row order is landing order, a
 Clone paths are per machine and always full (`repo.<name>.path` in `pm.local.conf`), so nothing machine-specific is committed; they're never built from a root directory plus the repo's name, since names and directories can hold any character a separator would use.
 Worktrees aren't configured at all: `pm` asks `git worktree list` where a branch is checked out, which is always current, so nothing can go stale.
 Where clones and worktrees usually live is prose (`AGENTS.md` or the user's own instructions) that helps a session find a clone; once found and used, its path is recorded.
-It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
+It replaces prose "Branches:" lines and a central repos inventory, and lives where the workstream's session already reads.
 Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags:
 
-- for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject;
+- for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` workstream;
 - a `meta.mode` that doesn't match where the meta lives (a branch of a repo in `pm.conf`, or its own repo);
-- as info, branches in the repos that no subproject claims.
+- as info, branches in the repos that no workstream claims.
 
 A repo with no clone on this machine is skipped, reported as info.
 It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks):
 
 - cited commit hashes resolve in some repo;
 - "until"/"by" dates aren't past;
-- nothing waits on a `done` subproject;
+- nothing waits on a `done` workstream;
 - `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
 
 An `open` branch that exists only on the remote (work from another machine) is reported as info, not as a `worktrees` issue.
@@ -165,7 +165,7 @@ A decision that changes is edited in place, not superseded by a new entry: git k
   marketplace.json         this repo is its own marketplace
 skills/<name>/SKILL.md     tool-neutral (Agent Skills format)
 rules/core.md              always-apply rules, injected at session start
-templates/                 project skeleton and subproject README
+templates/                 project skeleton and workstream README
 scripts/pm                 the CLI: init, check, context, sync, ...
 adapters/claude-code/
   glossary.md              generic terms mapped to this tool's names
@@ -201,7 +201,7 @@ Commands, all read-only unless noted:
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
 | `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
 | `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's.                                                      |
-| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed subproject branches. Used by the pre-compact hook and `/pm:handoff`.                       |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Used by the pre-compact hook and `/pm:handoff`.                       |
 | `pm push-policy`                 | Resolves a repo branch's push policy from its `pushBranch` rules (`pm.local.conf`'s first) and `push`, so sessions don't each work out glob order. |
 
 ## Skills
@@ -210,8 +210,8 @@ Invoked as `/pm:<name>`:
 
 | Skill         | Job                                                                                                             |
 | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `project`     | Start (check, read, report, wait for go-ahead unless given instructions), work, checkpoint, close a subproject. |
-| `coordinator` | Cross-project status, waiting items, dated items, what's next; maintains docs if enabled.                       |
+| `workstream`  | Start (check, read, report, wait for go-ahead unless given instructions), work, checkpoint, close a workstream. |
+| `coordinator` | Cross-workstream status, waiting items, dated items, what's next; maintains docs if enabled.                    |
 | `handoff`     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.                       |
 | `prune`       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory.                   |
 | `self-review` | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.                         |
@@ -246,7 +246,7 @@ When a skill proves wrong in a session:
 
 Some projects keep docs outside the meta (a notes vault, a wiki) as people's reading surface.
 `/pm:init` and `/pm:adopt` ask whether there are any; if so they set `features.externalDocs` and record where they live and how they're edited in the coordinator's overlay.
-Subproject sessions list proposed doc changes under `## Doc updates` in their README; the coordinator applies them, or asks to, at milestones and checkpoints.
+Workstream sessions list proposed doc changes under `## Doc updates` in their README; the coordinator applies them, or asks to, at milestones and checkpoints.
 The plugin carries only that routine: the mechanism (paths, tools, style) is the project's, in its overlays, templates and rules.
 
 ## Hooks (Claude Code adapter)
@@ -267,10 +267,9 @@ More rules move from prose into hooks or checks as they prove necessary, not up 
 
 Kept under 5,000 bytes, since every session pays for them:
 
-- Pacing: no new milestone, subproject or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
-- Sessions: start with `/pm:project <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
+- Pacing: no new milestone, workstream or larger task without a go-ahead from the person who asked for the work, or an owner. **[multi-user]**
+- Sessions: start with `/pm:workstream <name>` or `/pm:coordinator`; offer `/pm:handoff` at natural break points; compact within a stream of work, clear at milestone boundaries (or pivots to other tasks where current context is not useful).
   Refresh and hand off before a clear; a fresh session that has to ask means the checkpoint missed something; rule changes reach running sessions through `/pm:refresh`.
-- Inside the meta, "project" and "subproject" mean the same thing (one workstream with its own README) unless the whole project is meant.
 - Files hold current state, git holds history: snapshot handoffs, one-line dashboard rows, one-line done tasks.
 - Cite names, branches, files and tags, not (only) bare IDs or short hashes.
 - No requester or date notes in prose; git has who and when.
@@ -279,7 +278,7 @@ Kept under 5,000 bytes, since every session pays for them:
   Others wait with a background watcher; people lock too; a stale lock is the user's to remove.
 - Never rewrite history in any repo, the meta included, without the user's consent; correct with `fixup!`/`amend!` commits.
   How much rewriting is fine differs by project and by person, so the core rule is the safe default, and a project's `AGENTS.md` or a user's own instructions loosen it.
-- Pull before a checkpoint, so two people's checkpoints of one subproject don't conflict. **[multi-user]**
+- Pull before a checkpoint, so two people's checkpoints of one workstream don't conflict. **[multi-user]**
 
 Attribution isn't a core rule: each committer's own git config and tool settings decide it. **[multi-user]**
 

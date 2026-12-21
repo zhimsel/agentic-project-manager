@@ -70,7 +70,7 @@ The usual order:
 4. Rules.
 5. Enable the plugin and confirm a fresh session loads it; then skills, overlays, hooks and check scripts.
 6. Decisions.
-7. Subprojects, dashboard and `TODO.md` together.
+7. Workstreams, dashboard and `TODO.md` together.
 8. Reference files, memory, external docs.
 9. Delete the plan.
 
