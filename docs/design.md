@@ -92,7 +92,6 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [worktrees]
 	switch = false             ; may sessions switch their directory into a code worktree (pm.local.conf may override)
 [repo "infra"]
-	remote = git@github.com:example/infra.git
 	defaultBranch = main
 	push = ask                 ; ask | always | never: pushes of any branch no pushBranch rule matches
 	pushBranch = main ask      ; repeatable <glob> <policy>; pm.local.conf's rules first, first match wins
