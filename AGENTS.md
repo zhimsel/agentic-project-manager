@@ -30,5 +30,6 @@ Design: [docs/design.md](docs/design.md).
 ## Releases
 
 - Releases are changelog-based: see "Releases" in [CONTRIBUTING.md](CONTRIBUTING.md).
+- Release notes are what `/pm:upgrade` upgrades projects from: write and review them with the repo's `release-notes` skill (`.claude/skills/release-notes/`).
 - Every PR needs a `type:*` label or `skip-changelog`; a user-facing PR (skills, rules, templates, the CLI) needs a changelog entry at release time. Complex PRs with non-obvious release notes can include notes in an `Unreleased` changelog entry (except for PR links).
 - A release PR bumps `version` in `.claude-plugin/plugin.json` together with the new `CHANGELOG.md` entry; the tests fail if they differ.
