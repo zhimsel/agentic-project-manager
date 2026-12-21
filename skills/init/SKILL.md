@@ -16,7 +16,9 @@ Ask the user, one question at a time, offering a recommended answer where there 
 2. **Owner:** their handle (used in "Waiting on" lists) and display name.
 3. **Meta home:** `separate` (recommended: the meta is its own repo, sessions start in it) or `branch` (an unrelated branch of the main code repo, worth it only when one repo dominates).
 4. **Directory:** where the meta repo goes; for `branch`, the worktree beside the code repo.
-5. **Repos:** the code repos the project touches: what each holds, its default branch, whether sessions may push it (`ask`, `always` or `never`) and any branches that differ (`main` stricter than the rest, say), and where its clone is on this machine (look where the user's own instructions say clones live, or ask).
+5. **Repos:** first the list of code repos the project touches, with a few words on what each holds.
+   Then, one repo at a time: its default branch, whether sessions may push it (ask first, push freely, or never) and any branches that differ (`main` stricter than the rest, say), and where its clone is on this machine (look where the user's own instructions say clones live, or ask).
+   Ask in plain words, never in config syntax ("ask before pushing `main`", not `pushBranch = main ask`); turning the answers into `pm.conf` is this skill's job.
 6. **External docs:** whether people read the project's state somewhere outside the meta (a notes vault, a wiki) that should be kept current.
    If yes, ask where they live and how they're edited.
 7. **Goals:** what the project is for and what "done" looks like, in a few lines.

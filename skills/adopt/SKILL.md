@@ -40,7 +40,7 @@ Resuming: look for the draft in the default directory; if it isn't there, ask wh
 
 ## 3. Interview
 
-Ask, one question at a time, only what the survey didn't settle, offering the survey's answer as the recommendation: the questions in `${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md` ("Interview"): name, owner, meta mode (a linked worktree of a code repo suggests `branch`), repos, external docs.
+Ask, one question at a time, only what the survey didn't settle, offering the survey's answer as the recommendation: the questions in `${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md` ("Interview"): name, owner, meta mode (a linked worktree of a code repo suggests `branch`), repos (the list first, then each repo's settings, in plain words), external docs.
 Record the answers in the plan's `## Answers`; conversion step (3) writes the repos as `/pm:init` does, clone paths included.
 
 ## 4. Mapping and steps
