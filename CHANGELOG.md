@@ -12,6 +12,31 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 [Unreleased]: https://github.com/zhimsel/agentic-project-manager/compare/latest...HEAD
 [_UNRELEASED CHANGES_][Unreleased]
 
+> [!WARNING]
+> Every project must run `/pm:upgrade` once after updating to this release.
+>
+> <details>
+>
+> Until it does, sessions make no project meta changes and `pm check` fails with `pluginVersion`, so checkpoints can't pass
+> Projects without `plugin.version` in `pm.conf` count as 0.1, and below 1.0 every minor release counts as major.
+>
+> This release changes nothing else a project holds, so the upgrade only records `plugin.version = 0.2` in `pm.conf`, in one commit.
+>
+> </details>
+
+### Changed
+
+- Record the plugin version each project was last brought up to in `pm.conf`
+- During startup/checks, compare installed plugin version with last recorded version (from `pm.conf`)
+    - _Minor releases will suggest `/pm:upgrade` at the next break._
+    - _Major releases will **require** `/pm:upgrade` before any further project meta changes_.
+
+### Added
+
+- Add `pm version`, which prints the recorded and installed versions and the gap
+- Add `pm version --record` to record the currently-used version
+- Add the `/pm:upgrade` skill to update the project meta against plugin changes
+
 ## [0.1.0]
 
 Initial (beta) release.
