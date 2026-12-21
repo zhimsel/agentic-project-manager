@@ -28,16 +28,16 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 
 ### Changed
 
+- Record the plugin version a project was last brought up to as `plugin.version` in `pm.conf` ([#19])
 - **Breaking:** Compare the installed plugin version with the one `pm.conf` records, in sessions and `pm check` ([#19])
     - _A minor gap suggests `/pm:upgrade` at the next break; a major gap blocks project meta changes until it runs._
 
 ### Added
 
-- Record the plugin version a project was last brought up to as `plugin.version` in `pm.conf` ([#19])
-- Add the `/pm:upgrade` skill, which updates a project from the release notes since its recorded version ([#19])
+- Add a `/pm:upgrade` skill, which updates a project from the release notes since its recorded version ([#19])
 - Add `pm version`, which prints the recorded and installed versions and the gap ([#19])
 - Add `pm version --record`, which records the installed version ([#19])
-- Add the `pluginVersion` check: an error for a major gap, info for a minor one ([#19])
+- Add a `pluginVersion` check: an error for a major gap, info for a minor one ([#19])
 
 [0.2.0]: https://github.com/zhimsel/agentic-project-manager/releases/tag/v0.2.0
 [#19]: https://github.com/zhimsel/agentic-project-manager/pull/19
