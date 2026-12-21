@@ -7,10 +7,12 @@ description: Write or review this plugin's release notes (CHANGELOG.md entries) 
 
 Read "Releases" in `CONTRIBUTING.md` first: it has the process, the labels and the format.
 This skill adds what those rules exist for, and the checks that make an upgrade go smoothly.
+Notes written in a PR follow "Notes in a PR" there: no version header, no links to the PR itself.
 
 ## Who reads the notes
 
 - People, on the GitHub release: one entry at a time, so each entry repeats its own link definitions.
+  They skim: short bullets, one- or two-line notices, and the PR or commit when they want more.
 - `/pm:upgrade` (`skills/upgrade/SKILL.md`), running in someone else's project: it reads the entries between the version the project records and the installed one, and plans that project's changes from them alone.
   It knows nothing of this repo's PRs, design discussions or commits: an installed plugin has no git history, only the files of its version.
   An instruction that lives only in a PR description, a commit or `docs/design.md` never reaches a project.
@@ -30,7 +32,8 @@ The `breaking-change` label marks those PRs; check the unlabeled ones too, since
 
 ## What a project must change (major)
 
-Put it in a notice at the top of the entry (`> [!WARNING]`, folded into `<details>` when long, or in an upgrade doc, below), one item per change, each with:
+Keep it short for people and complete for the upgrade skill: a notice at the top that shows one or two lines and folds the rest into `<details>`, a `<details>` block at the bottom of the entry, or an upgrade doc (below).
+One item per change, each with:
 
 - the old and new form, literally and in backticks: paths, file names, `pm.conf` keys, `/pm:<skill>` names, headings, so the upgrade skill can search for them;
 - where the old form may appear in a project: `pm.conf`, `AGENTS.md`, `.pm/overlays/<skill>.md` (an overlay for a renamed skill is skipped without a word), `.pm/templates/`, the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
@@ -45,7 +48,7 @@ Only the project's own files need a project change.
 
 ## What a project may adopt (minor)
 
-Under `Added` or `Changed`, say what the project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) and why it might want to.
+Keep the bullet short; what the project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) goes on an italic sub-bullet, or in the `<details>` block at the bottom when it's longer.
 A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
 
 ## Upgrade docs
@@ -66,11 +69,12 @@ Never move or delete one: a project may skip several releases, and reads them al
 ## Check the entry
 
 1. Read only the new entry, as the upgrade skill would, with no other context: could it plan every required change in an unfamiliar project from it?
-2. Every old name and new name is exact and in backticks; every required change sits in the notice or the upgrade doc, not only in a bullet; a doc that exists is linked from the entry.
-3. The bump matches the content: nothing in a patch needs project action; every required change is in a major (0.x: minor).
-4. For a release with required changes, try it: in a scratch project made by the previous release's `pm init` (a worktree at its tag), apply the change it describes, then run `/pm:upgrade` with this checkout as the plugin and compare its plan with what the release needs.
+2. Every old name and new name is exact and in backticks; every required change sits in a notice, a `<details>` block or the upgrade doc, not only in a bullet; a doc that exists is linked from the entry.
+3. Common Changelog categories (`### Changed`, `### Added`, `### Removed`, `### Fixed`); bullets about as long as a commit subject, extra info on italic sub-bullets and kept to a minimum; visible notice text one or two lines.
+4. The bump matches the content: nothing in a patch needs project action; every required change is in a major (0.x: minor).
+5. For a release with required changes, try it: in a scratch project made by the previous release's `pm init` (a worktree at its tag), apply the change it describes, then run `/pm:upgrade` with this checkout as the plugin and compare its plan with what the release needs.
    A gap in that plan is a gap in the notes.
-5. `just lint` passes; on the release PR, the `Release / Validate` check verifies the entry's format and version.
+6. `just lint` passes; on the release PR, the `Release / Validate` check verifies the entry's format and version.
 
 ## One-off: 0.2.0
 
