@@ -31,6 +31,9 @@ To enable it for one project only, commit it in that project's `.claude/settings
 The skills run the CLI as `${CLAUDE_PLUGIN_ROOT}/scripts/pm`.
 To run it yourself as a bare `pm`, link that script onto your `PATH`.
 
+After updating the plugin, sessions tell you when a project needs `/pm:upgrade` to follow the new version: see [Releases](../README.md#releases).
+Everyone on a project should run the same `major.minor` version.
+
 ## Concepts
 
 A **project** is one "meta" repo holding various files for tracking project state/context/metadata (mostly in Markdown), separate from the code repos the project actually works on:
@@ -110,6 +113,7 @@ Compact when the next task builds on this one; clear at a milestone, then start 
 | `/pm:prune`       | Run a hygiene pass: fix what the checks flag, collapse logs back into snapshots. |
 | `/pm:self-review` | Review the project's own rules, skills and checks, and suggest improvements.     |
 | `/pm:adopt`       | Convert an existing project ([guide](adopting.md)).                              |
+| `/pm:upgrade`     | Bring the project up to a newer plugin version, from its release notes.          |
 
 ## Checks
 

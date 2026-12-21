@@ -23,12 +23,13 @@ The labels are defined in [`.github/labels.yaml`](.github/labels.yaml) and synce
 | `skip-changelog`  | Not user-facing: no release notes, no version of its own.                                |
 | `maintenance`     | Dependencies, CI, formatting: informational, doesn't affect the notes.                   |
 
-While the version is `0.x`, a breaking change bumps the minor version.
+> [!WARNING]
+> While the version is `0.x`, a breaking change bumps the minor version (projects treat it as major).
 
 ### Drafting a release
 
-1. Read every PR merged since the last release (the "Unreleased changes" link in `CHANGELOG.md` shows the commits) and pick the new version from their labels.
-2. Add an entry for it at the top of `CHANGELOG.md`, below the `Unreleased` link, in the format below.
+1. Read every PR merged since the last release (the "Unreleased changes" link in `CHANGELOG.md` shows the commits) and pick the new version from their labels, as "Releases" in the [README](README.md#releases) defines each bump: projects act on the bump alone.
+2. Add an entry for it at the top of `CHANGELOG.md`, below the `Unreleased` link, in the format below, folding in any notes PRs left there: give them the header, categories and PR links.
 3. Set `version` in `.claude-plugin/plugin.json` to the same version.
    Plugin updates reach users only when that field changes.
    `.claude-plugin/marketplace.json` must not repeat it.
@@ -36,13 +37,21 @@ While the version is `0.x`, a breaking change bumps the minor version.
 
 The `Release / Validate` check and the unit tests then verify the entry, its link definitions, that the version is new and higher than the last, and that `plugin.json` agrees.
 
+### Notes in a PR
+
+A PR with complex changes or non-obvious release notes may write them itself, below the `Unreleased` link in `CHANGELOG.md`, in the format below but without the `## [X.Y.Z]` header.
+The changelog check accepts only version headers, so the release adds it; `CHANGELOG.md` turns off markdownlint's heading-increment rule (MD001) for the category headings that sit under the title until then.
+Leave out links to the PR itself and their definitions: the PR that merges may not be the one that wrote them.
+Links elsewhere (other repos, upstream issues) are fine.
+The release adds the header and the PR links.
+
 ### Formatting the release notes
 
 The changelog follows [Common Changelog](https://common-changelog.org), with these differences:
 
 - No dates in headers.
 - Authors aren't required.
-- A notice may be several lines; fold a long one in a `<details>` block inside an admonition (`> [!WARNING]`).
+- A notice (`> [!WARNING]`) shows one or two lines; fold the rest into a `<details>` block inside it.
 
 Also:
 
@@ -52,6 +61,30 @@ Also:
 - A PR needn't be one bullet: combine PRs for one change, split a PR with several.
   Link a single change to its commit as `pull/N/commits/SHA`, not `commit/SHA`.
 - Write each bullet in the imperative, so it reads without context.
+- Keep each bullet about as long as a commit subject.
+  Extra info (reasons, explanation) goes on italic sub-bullets, kept to a minimum: readers can open the PR or commit for more.
+- Prefix every breaking change's bullet with `**Breaking:**`, even when it also has a notice; the notice at the top is for one that needs more explaining.
+- Detail only `/pm:upgrade` needs goes in a notice at the top, a collapsed `<details>` block at the bottom of the entry, or an upgrade doc (below).
+
+Projects update themselves against releases of this plugin with `/pm:upgrade`, which works out what a project can/must change from these notes alone.
+So a breaking change that projects **must** update against (in a major release) says, in its bullet, a notice, a `<details>` block or an upgrade doc:
+
+- what a project must change, old name to new: directories, files, `pm.conf` keys, skills, template and overlay names;
+- where else the old form may appear: the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
+- what to leave alone: history, and text that describes the old form;
+- any step each machine takes separately, such as moving ignored files on every clone.
+
+A minor release's notes say what a project may want to adopt, and how.
+
+Upgrade instructions too long for a notice, even folded in `<details>` (more than a few paragraphs), go in an upgrade doc, `docs/upgrades/X.Y.Z.md`, for a release of any size.
+Each release decides whether it needs one and what goes in it; the entry links to it when it exists.
+Link it at the release's tag (`https://github.com/zhimsel/agentic-project-manager/blob/vX.Y.Z/docs/upgrades/X.Y.Z.md`): the GitHub release body can't resolve a relative link, and the upgrade skill reads the same path from the installed plugin.
+Never move or delete an upgrade doc: an installed plugin has no git history, and a project may skip several releases.
+
+A release later found to be mislabeled (a patch that needed a minor, a minor that broke projects) can't be re-tagged, and projects that already took it won't see a gap for it again.
+So fix its entry in `CHANGELOG.md` (a notice, corrected wording), and edit its GitHub release to match.
+Then the next release opens with a `> [!CAUTION]` notice pointing to the corrected entry, with a collapsed diff of what changed there.
+That release must be at least a minor, since a patch never runs `/pm:upgrade` and the correction would reach no project; it's a major if the mislabeled release should have been one.
 
 ### What the release does
 

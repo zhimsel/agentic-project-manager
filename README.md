@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > **Status:** open beta (v0.x).
-> Breaking changes may occur in minor releases until v1.0.
+> Breaking changes may occur in minor releases until v1.0, so `/pm:upgrade` treats every minor release as major until then.
 > Pin a version and read the release notes before upgrading.
 
 A project-management system for large, agent-assisted projects that span several repos and branches.
@@ -44,11 +44,31 @@ Requirements/compatibility:
 - Managing the project as a whole (status, priorities, what's next): `/pm:coordinator`, the main entry point.
 - Working on one workstream: `/pm:workstream <name>` to start, `/pm:handoff` at a break.
 
+## Releases
+
+This plugin follows [Semantic Versioning](https://semver.org) strictly.
+Downstream projects use solely the version bump to determine if and how urgently they need to apply changes to themselves when their plugins are upgraded.
+Thus:
+
+- **Major release (`X.y.z`):** anything that breaks a project, including any layout or config change a project must follow (e.g. a renamed directory, file, skill or `pm.conf` key; a changed rule that a project's own files contradict).
+- **Minor release (`x.Y.z`):** backwards-compatible changes or additions that can generally be safely applied, or opted-in to.
+- **Patch release (`x.y.Z`):** small changes that are safe to apply in any project automatically (e.g. bug fixes).
+
+Each project records the plugin version it was last brought up to (`plugin.version` in `pm.conf`).
+After a plugin update, sessions will say when the project needs `/pm:upgrade`, depending on the version bump:
+
+- Patch releases only? It won't.
+- Minor releases only? _Suggest_ it at the next natural break.
+- Major releases? _Require it_ before any further project meta changes are made.
+
+`/pm:upgrade` reads the release notes in between, proposes this project's changes, and makes them once you approve.
+
 ## Docs
 
 - [Getting started](docs/getting-started.md): install, concepts, a first project and session.
 - [Adopting an existing project](docs/adopting.md).
 - [Configuration](docs/configuration.md): `pm.conf`, the checks, the CLI.
+- [Releases](#releases): what each version bump may contain, and following them with `/pm:upgrade`.
 - [Design](docs/design.md): how it works and why; [spec](docs/spec.md): the requirements every change must meet.
 - [Contributing](CONTRIBUTING.md).
 

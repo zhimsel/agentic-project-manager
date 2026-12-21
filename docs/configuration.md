@@ -19,6 +19,12 @@ Unknown keys are ignored.
 | `person.<handle>.role` | `collaborator`   | `owner` or `collaborator`. Owners give go-aheads for work they didn't ask for.              |
 | `local.me`             | unset            | Which person this machine's sessions act for (in `pm.local.conf`). Unset, the session asks. |
 
+### `plugin`
+
+| Key              | Default | Meaning                                                                                                                               |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugin.version` | `0.1`   | The plugin's `<major>.<minor>` this project was last brought up to. `pm init` sets it, `/pm:upgrade` moves it; don't edit it by hand. |
+
 ### `meta`
 
 | Key              | Default     | Meaning                                                                                                       |
@@ -73,23 +79,24 @@ Some also take a `max`.
 
 `pm check`:
 
-| Check          | Default        | Flags                                                                                                                                |
-| -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `readme`       | error          | A `workstreams/<name>/` directory without a `README.md`.                                                                             |
-| `statusLine`   | error          | A README without a `**Status:**` line starting with `idea`, `not started`, `planning`, `in progress`, `blocked` or `done`.           |
-| `sections`     | error          | An open README missing `## Goal`, `## Tasks` or `## Handoff notes` (a closed one: `## Outcome`, `## Decisions`, `## Handoff notes`). |
-| `handoffLines` | error, max 15  | A handoff note longer than `max` lines.                                                                                              |
-| `statusRow`    | error          | A workstream without a `STATUS.md` row, a row without a workstream, or statuses that disagree.                                       |
-| `statusNotes`  | error, max 250 | A dashboard row's notes longer than `max` characters.                                                                                |
-| `waitingOn`    | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", the reverse, or another shape of either.    |
-| `lastUpdated`  | error          | A changed `STATUS.md` whose `Last updated:` isn't today.                                                                             |
-| `todoDone`     | error          | A ticked item left in `TODO.md`.                                                                                                     |
-| `todoLines`    | error, max 500 | A `TODO.md` line longer than `max` characters.                                                                                       |
-| `links`        | error          | A relative Markdown link to a file that doesn't exist.                                                                               |
-| `doneTasks`    | info, max 2048 | A README whose done tasks take more than `max` bytes.                                                                                |
-| `branches`     | error          | A `## Branches` table row with the wrong columns, an unregistered repo, or a state other than `open`, `merged`, `dropped`.           |
-| `decisions`    | error          | Duplicate decision names in `DECISIONS.md`, a date in a name, or an index that doesn't match the entries.                            |
-| `bareIds`      | error          | An old-style ID cited alone; does nothing until `pattern` is set (a regex; write `[0-9]`, not `\d`).                                 |
+| Check           | Default        | Flags                                                                                                                                               |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readme`        | error          | A `workstreams/<name>/` directory without a `README.md`.                                                                                            |
+| `statusLine`    | error          | A README without a `**Status:**` line starting with `idea`, `not started`, `planning`, `in progress`, `blocked` or `done`.                          |
+| `sections`      | error          | An open README missing `## Goal`, `## Tasks` or `## Handoff notes` (a closed one: `## Outcome`, `## Decisions`, `## Handoff notes`).                |
+| `handoffLines`  | error, max 15  | A handoff note longer than `max` lines.                                                                                                             |
+| `statusRow`     | error          | A workstream without a `STATUS.md` row, a row without a workstream, or statuses that disagree.                                                      |
+| `statusNotes`   | error, max 250 | A dashboard row's notes longer than `max` characters.                                                                                               |
+| `waitingOn`     | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", the reverse, or another shape of either.                   |
+| `lastUpdated`   | error          | A changed `STATUS.md` whose `Last updated:` isn't today.                                                                                            |
+| `todoDone`      | error          | A ticked item left in `TODO.md`.                                                                                                                    |
+| `todoLines`     | error, max 500 | A `TODO.md` line longer than `max` characters.                                                                                                      |
+| `links`         | error          | A relative Markdown link to a file that doesn't exist.                                                                                              |
+| `doneTasks`     | info, max 2048 | A README whose done tasks take more than `max` bytes.                                                                                               |
+| `branches`      | error          | A `## Branches` table row with the wrong columns, an unregistered repo, or a state other than `open`, `merged`, `dropped`.                          |
+| `decisions`     | error          | Duplicate decision names in `DECISIONS.md`, a date in a name, or an index that doesn't match the entries.                                           |
+| `bareIds`       | error          | An old-style ID cited alone; does nothing until `pattern` is set (a regex; write `[0-9]`, not `\d`).                                                |
+| `pluginVersion` | error          | A major gap between `plugin.version` and the installed plugin (run `/pm:upgrade`, or update the plugin if `pm.conf` is ahead); a minor gap is info. |
 
 `pm check --facts` adds, using the clones on this machine (it fetches them first):
 
@@ -124,6 +131,7 @@ Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional p
 | `pm push-policy <repo> <branch>` | Whether sessions may push that branch (`ask`, `always` or `never`), and the rule that decided it. |
 | `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.           |
 | `pm dev [--record yes\|no]`      | Whether the plugin runs from a writable checkout (development mode).                              |
+| `pm version [--record]`          | Recorded and installed plugin versions, and the gap; `--record` records the installed (writes).   |
 
 ## Files outside the project
 
