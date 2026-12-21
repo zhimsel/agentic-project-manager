@@ -188,7 +188,6 @@ Commands, all read-only unless noted:
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors.                       |
 | `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.                             |
-| `pm status [--waiting <handle>]` | A short dashboard read for the coordinator.                                                                                                        |
 | `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
 | `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
