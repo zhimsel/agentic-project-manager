@@ -58,6 +58,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
 - **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name; if the project still uses other IDs (steps, review items), set `check.bareIds.pattern` in `pm.conf` so none is cited alone.
   Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
   A superseded decision is folded into the one that replaced it.
+  For each fold, find out whether the superseding decision is built yet, in the repos or the live system, not only in the meta's prose; if it isn't, the folded entry says so (the old state still runs, the new one is the target).
   Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
 - **Subprojects:** each workstream becomes `projects/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
   A local subproject template becomes `.pm/templates/subproject/README.md`.
