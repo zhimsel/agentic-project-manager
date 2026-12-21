@@ -152,6 +152,18 @@ class CheckTest(ProjectTest):
         self.edit("projects/alpha/README.md", "- **Waiting on:** alex: review the design.\n", "")
         self.assertIssue("waitingOn", "has no '**Waiting on:**' line")
 
+    # REQ-CHK-011
+    def test_waiting_in_another_shape(self):
+        self.edit("projects/alpha/README.md", "- **Waiting on:** alex:", "- **Waiting on alex:**")
+        self.assertIssue("waitingOn", "write it as one '**Waiting on:**' line")
+        self.edit("projects/alpha/README.md", "- **Waiting on alex:**", "## Waiting on alex\n\n-")
+        self.assertIssue("waitingOn", "'## Waiting on alex'")
+
+    # REQ-CHK-011
+    def test_waiting_heading_in_another_shape(self):
+        self.edit("STATUS.md", "## Waiting on\n", "## Waiting on others\n")
+        self.assertIssue("waitingOn", "the heading is '## Waiting on'")
+
     # REQ-CHK-012
     def test_last_updated_when_status_edited(self):
         self.edit("STATUS.md", "Building;", "Still building;")

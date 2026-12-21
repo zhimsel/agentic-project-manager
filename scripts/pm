@@ -28,6 +28,8 @@ STATUSES = ("idea", "not started", "planning", "in progress", "blocked", "done")
 REQUIRED_SECTIONS = ("## Goal", "## Tasks", "## Handoff notes")
 # A closed subproject is compacted to its outcome, so it keeps different sections.
 DONE_SECTIONS = ("## Outcome", "## Decisions", "## Handoff notes")
+# "Waiting on" in a shape the waitingOn check can't compare: `**Waiting on Alex:**`, `## Waiting on Alex`.
+WAITING_VARIANT = re.compile(r"\s*(- )?\*\*Waiting on \S[^*]*:\*\*|## Waiting on\b")
 
 # Every check can be set to error, info or off in pm.conf ([check "<name>"] level = ...),
 # so a project adopting pm can turn checks on gradually.
@@ -451,6 +453,10 @@ def run_checks(root, report, facts=False):
 
         # A README's "Waiting on" line and STATUS.md's "Waiting on" list must agree.
         readme_waits = any(re.match(r"\s*(- )?\*\*Waiting on:\*\*\s*\S", l) for l in lines)
+        # Other shapes would make the comparison pass without comparing anything.
+        for n, l in enumerate(lines, 1):
+            if WAITING_VARIANT.match(l):
+                report("waitingOn", f"{rel}:{n}: '{l.strip()}': write it as one '**Waiting on:**' line")
         status_waits = any(l.startswith(f"- {name}:") for l in waiting)
         if readme_waits and not status_waits:
             report("waitingOn", f"{rel} waits on someone, but STATUS.md's 'Waiting on' has no '- {name}:' line")
@@ -478,6 +484,10 @@ def run_checks(root, report, facts=False):
             if done_bytes > report.max("doneTasks"):
                 report("doneTasks", f"{rel}: done tasks take {done_bytes} bytes "
                        f"(max {report.max('doneTasks')}); collapse them")
+
+    for n, l in enumerate(status_lines, 1):
+        if re.match(r"## Waiting on\s*\S", l):
+            report("waitingOn", f"STATUS.md:{n}: '{l.strip()}': the heading is '## Waiting on', with one '- <name>:' line per ask")
 
     for name in sorted(set(rows) - {p.name for p in projects}):
         report("statusRow", f"STATUS.md: row for projects/{name}, which doesn't exist")

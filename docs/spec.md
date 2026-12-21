@@ -57,7 +57,7 @@ What `pm check` enforces on a project's files, without changing them or contacti
 - **REQ-CHK-008** Done tasks: done tasks over `doneTasks.max` bytes in a README SHOULD be reported, at `info` level by default.
 - **REQ-CHK-009** Branches table: each `## Branches` row MUST have the five columns, a repo from `pm.conf` and a state of `open`, `merged` or `dropped`.
 - **REQ-CHK-010** Dashboard rows: `STATUS.md` MUST have exactly one row per subproject and no other rows; each row's status MUST match the README's, and its notes MUST be within `statusNotes.max`.
-- **REQ-CHK-011** Waiting on: a README's `**Waiting on:**` line and a `- <name>:` line in `STATUS.md`'s "Waiting on" MUST exist together or not at all.
+- **REQ-CHK-011** Waiting on: a README's `**Waiting on:**` line and a `- <name>:` line in `STATUS.md`'s "Waiting on" MUST exist together or not at all; any other shape of a "Waiting on" line or heading (`**Waiting on Alex:**`, `## Waiting on Alex`) MUST be reported.
 - **REQ-CHK-012** Last updated: while `STATUS.md` has uncommitted edits, its `Last updated` MUST be today.
 - **REQ-CHK-013** TODO hygiene: `TODO.md` MUST have no done items and no line over `todoLines.max`.
 - **REQ-CHK-014** Decisions index: `DECISIONS.md` entry names MUST be unique, and its index MUST list exactly the entries.

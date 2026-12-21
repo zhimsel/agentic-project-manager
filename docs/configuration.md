@@ -81,7 +81,7 @@ Some also take a `max`.
 | `handoffLines` | error, max 15  | A handoff note longer than `max` lines.                                                                                              |
 | `statusRow`    | error          | A subproject without a `STATUS.md` row, a row without a subproject, or statuses that disagree.                                       |
 | `statusNotes`  | error, max 250 | A dashboard row's notes longer than `max` characters.                                                                                |
-| `waitingOn`    | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", or the reverse.                             |
+| `waitingOn`    | error          | A README's `**Waiting on:**` line without a matching line in `STATUS.md`'s "Waiting on", the reverse, or another shape of either.    |
 | `lastUpdated`  | error          | A changed `STATUS.md` whose `Last updated:` isn't today.                                                                             |
 | `todoDone`     | error          | A ticked item left in `TODO.md`.                                                                                                     |
 | `todoLines`    | error, max 500 | A `TODO.md` line longer than `max` characters.                                                                                       |
