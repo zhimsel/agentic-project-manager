@@ -9,6 +9,9 @@ It keeps project meta (goals, status, decisions, subproject specs, handoffs) in 
 Ships as `pm`, a Claude Code plugin; this repo is also its marketplace.
 The core (layout, templates, skills, checks) is tool-neutral; other agent tools will have adapters added as the need is encountered (contributions welcome!).
 
+While this plugin is intended for general/public use, it grew out of how I run my own projects; its patterns and idiomatics naturally come from my own preferences and workflows.
+Contributions that make the design more configurable or more generally applicable are welcome; see [Contributing](CONTRIBUTING.md).
+
 ## How it works
 
 Agent sessions are short-lived and forget everything between runs; however, large projects can last days/weeks/months and may span across multiple repos, branches and workstations.
