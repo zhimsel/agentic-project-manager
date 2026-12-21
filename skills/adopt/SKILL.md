@@ -48,7 +48,7 @@ Record the answers in the plan's `## Answers`; conversion step (3) writes the re
 Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `## Steps`:
 
 - **Rules:** the instructions file's project rules become `AGENTS.md`; add a tool-specific instructions file that imports it only if a fresh session shows the tool doesn't load `AGENTS.md` (current versions do); drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`; one domain's procedure goes to that skill's overlay or a subproject README; machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
-- **Conflicts:** an old rule that contradicts the core rules or this skill (rather than repeating or extending them) goes under `## Conflicts`, with both texts and a recommendation: keep the project's (in `AGENTS.md` or an overlay, which win over the core rules), take pm's, or merge them; the user decides each one at the go-ahead.
+- **Conflicts:** an old rule that contradicts the core rules or this skill (rather than repeating or extending them) goes under `## Conflicts`, with both texts and a recommendation: keep the project's (in `AGENTS.md` or an overlay, which win over the core rules), take pm's, or merge them; the user decides them at the go-ahead.
 - **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `project`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
   Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
   Rewrite every invocation of an old skill in the meta (`/<old name>`) to the pm skill that replaces it.
@@ -73,7 +73,8 @@ Steps, one commit each, in this order unless the project needs another: (1) the 
 
 ## 5. Go-ahead
 
-Show the user the plan's mapping, what's dropped, the conflicts to decide, and the steps.
+Show the user the plan's mapping, what's dropped, the conflicts, and the steps.
+Show the conflicts as one table with a recommendation each, and ask which they'd decide differently, rather than asking about them one at a time; record each decision in the table.
 Ask for the go-ahead; record who gave it and when in "Approved".
 Changes they ask for go into the plan first.
 
