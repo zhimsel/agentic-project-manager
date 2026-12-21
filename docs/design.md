@@ -106,7 +106,6 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [check "bareIds"]              ; IDs cited alone in the files every session reads; off without a pattern
 	pattern = [DW][0-9]{1,2}   ; the project's old IDs; git-config rejects \d, so [0-9]
 [features]
-	coordinator = true
 	externalDocs = false       ; external docs the coordinator keeps current (see below)
 ```
 
