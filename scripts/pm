@@ -22,6 +22,7 @@ import argparse
 import datetime
 import fnmatch
 import getpass
+import json
 import os
 import re
 import socket
@@ -76,8 +77,12 @@ CHECKS = {
     "pastDates": {"level": "error"},
     "waitsOnDone": {"level": "error"},
     "metaMode": {"level": "error"},
+    # A major gap between the plugin version the project records and the installed one.
+    "pluginVersion": {"level": "error"},
 }
 META_MODES = ("separate", "branch")
+# A project meta without plugin.version predates it: the first release, 0.1.
+FIRST_VERSION = "0.1"
 
 
 # Set inside git hooks; pm always works on the repo at `cwd`, never the hook's.
@@ -127,6 +132,57 @@ def meta_mode(config):
     return mode
 
 
+def installed_version():
+    """The installed plugin's version, as written in its plugin.json."""
+    manifest = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
+    try:
+        version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise SystemExit(f"pm: can't read the plugin's version from {manifest}: {e}")
+    if not isinstance(version, str) or not re.match(r"\d+\.\d+", version):
+        raise SystemExit(f"pm: {manifest}: version must start <major>.<minor>, not '{version}'")
+    return version
+
+
+def recorded_version(config):
+    """(major, minor) of the plugin version the project was last brought up to."""
+    value = config.get("plugin.version", FIRST_VERSION)
+    m = re.fullmatch(r"(\d+)\.(\d+)", value)
+    if not m:
+        raise SystemExit(f"pm: {CONFIG}: plugin.version must be <major>.<minor>, like 0.1, not '{value}'")
+    return int(m[1]), int(m[2])
+
+
+def version_gap(config):
+    """(gap, recorded, installed): gap is None, "minor" or "major"; versions as "X.Y".
+
+    Patches never need project changes, so only major.minor counts.
+    """
+    recorded = recorded_version(config)
+    m = re.match(r"(\d+)\.(\d+)", installed_version())
+    installed = int(m[1]), int(m[2])
+    gap = None
+    if recorded != installed:
+        # Below 1.0 a minor release may break projects, as Cargo treats 0.x versions.
+        breaking = (lambda v: v if v[0] == 0 else v[:1])
+        gap = "major" if breaking(recorded) != breaking(installed) else "minor"
+    return gap, "%d.%d" % recorded, "%d.%d" % installed
+
+
+def version_ahead(recorded, installed):
+    """Whether the project was brought up to a newer plugin than this one (someone else upgraded it)."""
+    return tuple(map(int, recorded.split("."))) > tuple(map(int, installed.split(".")))
+
+
+def version_advice(recorded, installed):
+    """(state, fix) for a gap: what's wrong, and what the user should do."""
+    if version_ahead(recorded, installed):
+        return (f"this project was brought up to pm {recorded}, newer than the installed pm {installed}",
+                "update the plugin")
+    return (f"this project was brought up to pm {recorded}, but pm {installed} is installed",
+            "run `/pm:upgrade`, best in a fresh session")
+
+
 def common_dir(path):
     out = git("rev-parse", "--git-common-dir", cwd=path, check=False)
     return (Path(path) / out.stdout.strip()).resolve() if out.returncode == 0 else None
@@ -168,10 +224,12 @@ class Report:
     def saw(self, name, n=1):
         self.seen[name] = self.seen.get(name, 0) + n
 
-    def __call__(self, name, message):
+    def __call__(self, name, message, info=False):
         level = self.level(name)
         if level == "off":
             return
+        if info:
+            level = "info"
         if level == "error":
             self.errors += 1
         self.found.setdefault(name, []).append(message)
@@ -460,6 +518,12 @@ def cmd_check(args):
 def run_checks(root, report, facts=False):
     config = report.config
     meta_mode(config)
+    # A survey before adoption has no pm.conf yet: init will record the installed version.
+    if (root / CONFIG).is_file():
+        gap, recorded, installed = version_gap(config)
+        if gap:
+            state, fix = version_advice(recorded, installed)
+            report("pluginVersion", f"{state} (a {gap} gap): {fix}", info=gap == "minor")
     repos = Repos(root, config)
     readmes, statuses = {}, {}
     status_lines = read_lines(root / "STATUS.md")
@@ -681,7 +745,8 @@ def cmd_init(args):
     # pm.conf goes first: if anything below fails, a rerun stops at "already exists"
     # instead of half-overwriting the skeleton.
     conf = str(root / CONFIG)
-    settings = [("project.name", name), ("meta.mode", args.mode)]
+    major, minor = re.match(r"(\d+)\.(\d+)", installed_version()).groups()
+    settings = [("project.name", name), ("plugin.version", f"{major}.{minor}"), ("meta.mode", args.mode)]
     if args.person:
         settings += [
             (f"person.{args.person}.name", args.person_name or args.person),
@@ -1074,6 +1139,20 @@ def cmd_context(args):
         parts.append(glossary.read_text(encoding="utf-8").rstrip())
 
     state = [f"- Project: {config.get('project.name', root.name)}, meta at `{root}`."]
+    try:
+        gap, recorded, installed = version_gap(config)
+    except SystemExit as e:
+        # Never fail here: the hook would then inject nothing, not even the core rules.
+        state.append(f"- {str(e).removeprefix('pm: ')}: tell the user.")
+        gap = None
+    if gap:
+        state_text, fix = version_advice(recorded, installed)
+        if gap == "major":
+            state.append(f"- Plugin version: {state_text}, a major gap. Make no changes to the project meta until it's closed, "
+                         f"except through `/pm:upgrade`; tell the user now that they need to {fix}.")
+        else:
+            state.append(f"- Plugin version: {state_text}, a minor gap. At the next natural break, "
+                         f"suggest the user {fix}.")
     me = config.get("local.me")
     if me:
         name = config.get(f"person.{me}.name", me)
@@ -1102,6 +1181,25 @@ def cmd_context(args):
         cut = "\n\n(pm context truncated; run `pm context` for the rest)\n"
         text = text[: CONTEXT_MAX - len(cut)] + cut
     sys.stdout.write(text)
+    return 0
+
+
+def cmd_version(args):
+    root = project_root(args.path)
+    if root is None:
+        return 2
+    config = read_config(root)
+    gap, recorded, installed = version_gap(config)
+    if args.record:
+        if version_ahead(recorded, installed):
+            print(f"pm: {version_advice(recorded, installed)[0]}: update the plugin instead", file=sys.stderr)
+            return 1
+        git("config", "-f", str(root / CONFIG), "plugin.version", installed, cwd=root)
+        print(f"recorded: {installed}")
+        return 0
+    print(f"recorded: {recorded}")
+    print(f"installed: {installed_version()}")
+    print(f"gap: {gap or 'none'}" + (f" ({version_advice(recorded, installed)[1]})" if gap else ""))
     return 0
 
 
@@ -1157,6 +1255,12 @@ def main(argv=None):
     p = sub.add_parser("dirty", help="unrecorded work in the meta; exit 1 if any")
     p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
     p.set_defaults(func=cmd_dirty)
+
+    p = sub.add_parser("version", help="the plugin version the project records, the installed one, and the gap")
+    p.add_argument("path", nargs="?", default=".", help="a directory in the project (default: .)")
+    p.add_argument("--record", action="store_true",
+                   help="set plugin.version in pm.conf to the installed major.minor (writes)")
+    p.set_defaults(func=cmd_version)
 
     for name, verb in (("lock", "pause other sessions' git writes in"), ("unlock", "release your lock on")):
         p = sub.add_parser(name, help=f"{verb} a checkout (writes {LOCK} at its root)")

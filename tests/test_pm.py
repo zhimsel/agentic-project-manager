@@ -1,6 +1,7 @@
 """Tests for scripts/pm, run against copies of the fixture projects in tests/fixtures/."""
 
 import datetime
+import json
 import os
 import shutil
 import subprocess
@@ -17,6 +18,10 @@ for _var in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GI
     os.environ.pop(_var, None)
 # Tests must not depend on the runner's git identity or signing setup.
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+# The fixtures record the installed version, so they pass whatever the release.
+INSTALLED = ".".join(
+    json.loads((REPO / ".claude-plugin" / "plugin.json").read_text())["version"].split(".")[:2]
+)
 
 
 def pm(*args, cwd):
@@ -35,6 +40,7 @@ class ProjectTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "project"
         shutil.copytree(FIXTURES / self.fixture, self.root)
+        subprocess.run(["git", "config", "-f", str(self.root / "pm.conf"), "plugin.version", INSTALLED], check=True)
         for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "fixture"]):
             subprocess.run(GIT + args, cwd=self.root, check=True)
 
@@ -1009,6 +1015,173 @@ class LockTest(ProjectTest):
         self.lock("lock", "s1")
         self.assertEqual(exclude.read_text() if exclude.exists() else None, before)
         self.assertEqual(self.status(), "")
+
+
+def plugin_copy(dest, version):
+    """A copy of the plugin at `dest` whose plugin.json says `version`; returns its pm."""
+    for d in ("scripts", "rules", "templates", "adapters"):
+        shutil.copytree(REPO / d, dest / d)
+    (dest / ".claude-plugin").mkdir()
+    (dest / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "pm", "version": version}))
+    return dest / "scripts" / "pm"
+
+
+class VersionTest(ProjectTest):
+    """The fixture project, checked by a plugin copy with a chosen installed version."""
+
+    def run(self, result=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.plugins = Path(tmp)
+            return super().run(result)
+
+    def pm(self, installed, *args):
+        dest = self.plugins / installed
+        pm_path = dest / "scripts" / "pm" if dest.exists() else plugin_copy(dest, installed)
+        return subprocess.run([sys.executable, str(pm_path), *args], cwd=self.root, capture_output=True, text=True)
+
+    def record(self, version):
+        if version is None:
+            subprocess.run(["git", "config", "-f", "pm.conf", "--unset", "plugin.version"], cwd=self.root)
+        else:
+            subprocess.run(["git", "config", "-f", "pm.conf", "plugin.version", version], cwd=self.root, check=True)
+        subprocess.run(GIT + ["commit", "-qam", "record", "--allow-empty"], cwd=self.root, check=True)
+
+    def gap(self, recorded, installed):
+        self.record(recorded)
+        result = self.pm(installed, "version")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    # REQ-UPG-002
+    def test_gaps(self):
+        cases = [
+            ("0.1", "0.1.0", "none"),
+            ("0.1", "0.1.7", "none"),  # patches need no project change
+            ("0.1", "0.2.0", "major"),  # below 1.0, a minor release may break
+            ("0.3", "1.0.0", "major"),
+            ("1.2", "1.3.0", "minor"),
+            ("1.2", "1.2.9", "none"),
+            ("1.2", "2.0.0", "major"),
+            ("1.10", "1.9.0", "minor"),  # compared as numbers, not text
+            ("2.0", "1.4.0", "major"),
+        ]
+        for recorded, installed, gap in cases:
+            with self.subTest(recorded=recorded, installed=installed):
+                self.assertIn(f"gap: {gap}", self.gap(recorded, installed))
+
+    # REQ-CONF-008
+    def test_unset_counts_as_first_release(self):
+        out = self.gap(None, "0.1.3")
+        self.assertIn("recorded: 0.1\n", out)
+        self.assertIn("gap: none", out)
+        self.assertIn("gap: major", self.gap(None, "0.2.0"))
+
+    # REQ-CONF-008
+    def test_malformed(self):
+        for value in ("1", "1.2.3", "v1.2", "latest"):
+            with self.subTest(value=value):
+                self.record(value)
+                result = self.pm("1.2.0", "check")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"plugin.version must be <major>.<minor>, like 0.1, not '{value}'", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                context = self.pm("1.2.0", "context", "--no-fetch")
+                self.assertEqual(context.returncode, 0, context.stderr)
+                self.assertIn("# pm core rules", context.stdout)
+                self.assertIn("plugin.version must be", context.stdout)
+
+    # REQ-UPG-001
+    def test_unreadable_installed_version(self):
+        for version in ("v1.2.0", "1", None):
+            with self.subTest(version=version):
+                pm_path = plugin_copy(self.plugins / str(version), "0.0.0")
+                manifest = pm_path.parent.parent / ".claude-plugin" / "plugin.json"
+                manifest.write_text(json.dumps({"name": "pm"} if version is None else {"name": "pm", "version": version}))
+                run = lambda *a: subprocess.run([sys.executable, str(pm_path), *a], cwd=self.root,
+                                                capture_output=True, text=True)
+                check = run("check")
+                self.assertEqual(check.returncode, 1)
+                self.assertIn("plugin.json", check.stderr)
+                self.assertNotIn("Traceback", check.stderr)
+                context = run("context", "--no-fetch")
+                self.assertEqual(context.returncode, 0, context.stderr)
+                self.assertIn("# pm core rules", context.stdout)
+                self.assertIn("plugin.json", context.stdout)
+
+    # REQ-UPG-001
+    def test_installed_through_a_symlink(self):
+        pm_path = plugin_copy(self.plugins / "real", "3.4.5")
+        link = self.plugins / "bin" / "pm"
+        link.parent.mkdir()
+        link.symlink_to(pm_path)
+        result = subprocess.run([sys.executable, str(link), "version"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("installed: 3.4.5", result.stdout)
+
+    # REQ-UPG-003
+    def test_ahead(self):
+        self.assertIn("gap: minor (update the plugin)", self.gap("1.3", "1.2.0"))
+        self.assertIn("gap: major (update the plugin)", self.gap("2.0", "1.2.0"))
+        result = self.pm("1.2.0", "check")
+        self.assertIn("ISSUE [pluginVersion]: this project was brought up to pm 2.0, newer than the installed pm 1.2", result.stdout)
+        self.assertIn("update the plugin", result.stdout)
+        self.assertNotIn("/pm:upgrade", result.stdout)
+        self.assertIn("update the plugin", self.pm("1.2.0", "context", "--no-fetch").stdout)
+
+    # REQ-UPG-004
+    def test_context(self):
+        self.record("1.2")
+        self.assertNotIn("Plugin version", self.pm("1.2.5", "context", "--no-fetch").stdout)
+        minor = self.pm("1.3.0", "context", "--no-fetch").stdout
+        self.assertIn("a minor gap. At the next natural break, suggest the user run `/pm:upgrade`", minor)
+        major = self.pm("2.0.0", "context", "--no-fetch").stdout
+        self.assertIn("a major gap. Make no changes to the project meta until it's closed, except through `/pm:upgrade`", major)
+        self.assertIn("run `/pm:upgrade`", major)
+
+    # REQ-UPG-005
+    def test_check(self):
+        self.record("1.2")
+        result = self.pm("1.2.1", "check")
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "check: OK"))
+        result = self.pm("1.3.0", "check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("INFO [pluginVersion]: this project was brought up to pm 1.2, but pm 1.3 is installed (a minor gap)", result.stdout)
+        result = self.pm("2.0.0", "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("ISSUE [pluginVersion]:", result.stdout)
+        self.assertIn("run `/pm:upgrade`", result.stdout)
+        self.write("pm.local.conf", '[check "pluginVersion"]\n\tlevel = off\n')
+        result = self.pm("2.0.0", "check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("pluginVersion", result.stdout)
+
+    # REQ-UPG-006
+    def test_record(self):
+        self.record("1.2")
+        before = (self.root / "pm.conf").read_text()
+        result = self.pm("2.1.3", "version", "--record")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "recorded: 2.1")
+        self.assertEqual((self.root / "pm.conf").read_text(), before.replace("version = 1.2", "version = 2.1"))
+        self.assertIn("gap: none", self.pm("2.1.3", "version").stdout)
+
+    # REQ-UPG-006
+    def test_record_refuses_when_ahead(self):
+        self.record("2.0")
+        before = (self.root / "pm.conf").read_text()
+        result = self.pm("1.9.0", "version", "--record")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("update the plugin instead", result.stderr)
+        self.assertEqual((self.root / "pm.conf").read_text(), before)
+
+    # REQ-INIT-008
+    def test_init_records_installed(self):
+        dest = self.plugins / "new-project"
+        result = self.pm("2.7.1", "init", str(dest))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        version = subprocess.run(["git", "config", "-f", str(dest / "pm.conf"), "plugin.version"],
+                                 capture_output=True, text=True).stdout.strip()
+        self.assertEqual(version, "2.7")
 
 
 class DevTest(unittest.TestCase):

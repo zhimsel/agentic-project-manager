@@ -85,6 +85,8 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 [person "alex"]                ; [multi-user] replaces a hardcoded name; the subsection is the handle used in "Waiting on" lists
 	name = Alex
 	role = owner               ; owner | collaborator; owners give go-aheads by default
+[plugin]
+	version = 0.1              ; the plugin's major.minor this project was last brought up to (see "Following plugin releases")
 [meta]
 	mode = separate            ; separate | branch
 	push = always              ; always | ask: may sessions push meta without asking
@@ -197,16 +199,17 @@ Windows isn't supported; bash with POSIX tools would have been the choice if it 
 
 Commands, all read-only unless noted:
 
-| Command                          | Does                                                                                                                                               |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pm check [--facts]`             | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors.                       |
-| `pm context`                     | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.                             |
-| `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
-| `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
-| `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
-| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's. Locking adds it to `info/exclude` if not ignored.    |
-| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Used by the pre-compact hook and `/pm:handoff`.                       |
-| `pm push-policy`                 | Resolves a repo branch's push policy from its `pushBranch` rules (`pm.local.conf`'s first) and `push`, so sessions don't each work out glob order. |
+| Command                         | Does                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`            | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors.                       |
+| `pm context`                    | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.                             |
+| `pm sync`                       | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
+| `pm init` / `pm adopt --survey` | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
+| `pm dev`                        | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
+| `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's. Locking adds it to `info/exclude` if not ignored.    |
+| `pm dirty`                      | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Used by the pre-compact hook and `/pm:handoff`.                       |
+| `pm push-policy`                | Resolves a repo branch's push policy from its `pushBranch` rules (`pm.local.conf`'s first) and `push`, so sessions don't each work out glob order. |
+| `pm version [--record]`         | The plugin version the project records, the installed one, and the gap; `--record` records the installed one (writes).                             |
 
 ## Skills
 
@@ -222,6 +225,7 @@ Invoked as `/pm:<name>`:
 | `refresh`     | Catch a running session up on rules and meta that changed since it started.                                     |
 | `init`        | Create a project: interview, skeleton, config, first commit.                                                    |
 | `adopt`       | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.                      |
+| `upgrade`     | Bring the project up to the installed plugin: read the changelog in the gap, propose, apply per step, record.   |
 
 Every skill reads `.pm/overlays/<name>.md` first when it exists: the project's additions, which win over the skill where they conflict.
 Skills keep no changelogs: they would cost tokens on every load, and git log holds the history.
@@ -245,6 +249,39 @@ When a skill proves wrong in a session:
   The answer goes in a user-level `~/.config/agentic-project-manager/config` (`$XDG_CONFIG_HOME`), keyed by the plugin's path: like the detection, it's per machine, not per project.
 - **Generic lesson otherwise** (a release install, a cloud session): append it to `.pm/lessons.md`; a development-mode session or the maintainer promotes it upstream.
 - **Project-specific lesson**: edit the overlay.
+
+## Following plugin releases
+
+The core rules, skills and checks reach every project with a plugin update, but the project's own files don't: a renamed directory, a new `pm.conf` key or a changed rule its `AGENTS.md` restates needs the project meta changed too.
+One mechanism covers every kind of change, not just layout: semantic versioning says how far the plugin moved, and the `upgrade` skill works out and makes the project's side of it.
+There's no layout version and no migration scripts: a project's files are prose that scripts can't safely rewrite (a blind rename once turned "`projects/` to `workstreams/`" into "`workstreams/` to `workstreams/`"), and semver already says how severe a change is.
+
+`pm.conf` records the plugin's `major.minor` the project was last brought up to, as `plugin.version`; `pm init` writes it, and a missing one counts as 0.1 (the first release).
+Patches never need project changes, so they aren't recorded and cause no commits.
+At every session start `pm context` compares it with the installed version (from `plugin.json`, found through the CLI's own resolved path, since `pm` may be a symlink):
+
+| Gap            | Context says                                            | `pm check`                                         |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| none, or patch | nothing                                                 | nothing                                            |
+| minor          | suggest `/pm:upgrade` at the next natural break         | info                                               |
+| major          | no project meta changes but `/pm:upgrade` until it runs | error (`pluginVersion`), so checkpoints can't pass |
+
+Below 1.0 a minor bump counts as major, as Cargo treats 0.x versions: the plugin README tells 0.x users to expect breaking minor releases.
+A recorded version ahead of the installed one (a collaborator upgraded the project first) gets the same levels, but the action is "update your plugin".
+**[multi-user]**: the recorded version is committed, so one person's upgrade reaches everyone, and a session on an outdated plugin is told not to write to a project meta it no longer understands.
+Reading the changelog is left to the skill, so sessions that don't upgrade don't pay for it.
+
+The `upgrade` skill:
+
+- refuses to start with uncommitted project meta changes or another session's lock, and is best run in a fresh session with no others working in the project, since moved files break the paths running sessions hold;
+- reads every changelog entry in the gap and reasons about its impact on this project: its config, rules, overlays and template overrides, its own skills, text in other repos and external docs that point into the project meta; release notes need no special section for it;
+- proposes the changes, each with its reason, and waits for the user's approval; per-machine steps (ignored files to move on each clone) and edits other sessions own (code repos under their push policy, external docs) are listed apart from the project meta's commits;
+- holds `pm lock` on the project meta, commits each step, runs `pm check` until it passes, then records the new version with `pm version --record`;
+- tells the user which running sessions must restart or refresh.
+
+So that projects can act on the version alone, the plugin follows semver strictly; the plugin README's "Releases" section says what each bump may contain, and `CONTRIBUTING.md` says what release notes must give the skill to reason with.
+A development-mode checkout isn't detected: `plugin.json` changes only at release, so the developer follows changes by hand.
+A hook that blocks project meta edits during a major gap waits until sessions are seen ignoring the context's halt.
 
 ## External docs
 

@@ -50,6 +50,7 @@ How `pm` finds a project's root and merges its shared and per-machine settings.
 - **REQ-CONF-006** Push policy: `pm push-policy <repo> <branch>` MUST return the policy of the first `repo.<name>.pushBranch` rule (`<glob> <ask|always|never>`) whose glob matches the branch, checking `pm.local.conf`'s rules before `pm.conf`'s; if none matches, then `repo.<name>.push`, or `ask` if that's unset; if a rule or `push` is malformed, then it MUST stop with an error naming it.
 
 - **REQ-CONF-007** Meta mode: `pm` MUST read `meta.mode` as `separate` (the default) or `branch`; if it's anything else, then `pm` MUST stop with an error naming it.
+- **REQ-CONF-008** Recorded plugin version: `pm` MUST read `plugin.version` as `<major>.<minor>`, and `0.1` where it's unset; if it's anything else, then `pm context` MUST say so, and any other command that reads it MUST stop with an error naming it.
 
 ## Project checks (CHK)
 
@@ -103,6 +104,7 @@ What `pm init` creates, and what it must never overwrite or commit.
 - **REQ-INIT-005** Local files ignored: `pm init` MUST gitignore `pm.local.conf`, `raw/` and `.gitlock`, adding to an existing `.gitignore` rather than replacing it.
 - **REQ-INIT-006** No machine paths committed: files `pm init` creates for committing MUST NOT contain the machine's paths.
 - **REQ-INIT-007** Repos recorded: the init skill MUST write a `[repo "<name>"]` section to `pm.conf` for each repo the user names, and each clone it finds on this machine as `repo.<name>.path` in `pm.local.conf`. Verified by review: an init run.
+- **REQ-INIT-008** Version recorded: `pm init` MUST set `plugin.version` in `pm.conf` to the installed plugin's `<major>.<minor>`.
 
 ## Adopt (ADOPT)
 
@@ -127,6 +129,20 @@ What `pm` tells a session about its project, and how it keeps the meta in step: 
 - **REQ-CTX-002** Context cap: `pm context` output MUST NOT exceed 10,000 characters.
 - **REQ-CTX-003** Sync: when the meta is behind and clean, `pm sync` MUST fast-forward it; if it has diverged, then `pm sync` MUST exit 1 without merging.
 - **REQ-CTX-004** Unrecorded work: `pm dirty` MUST report uncommitted or unpushed meta, and `open` branches with uncommitted or unpushed work, and exit 1 if there is any.
+
+## Plugin upgrades (UPG)
+
+How a project follows plugin releases: semver says how far apart the plugin and the project are, and the upgrade skill closes the gap.
+
+- **REQ-UPG-001** Installed version: `pm` MUST take the installed version from `.claude-plugin/plugin.json` in the plugin root it finds from its own resolved path; if it can't read a `<major>.<minor>` there, then `pm context` MUST say so, and any other command that needs it MUST stop with an error naming the file.
+- **REQ-UPG-002** Gap: `pm` MUST compare the recorded version with the installed version's `<major>.<minor>`: equal is no gap; a different major, or below 1.0 a different minor, is a major gap; any other difference is a minor gap.
+- **REQ-UPG-003** Direction: when the recorded version is ahead of the installed one, `pm` MUST tell the user to update the plugin, not to run the upgrade skill.
+- **REQ-UPG-004** Context: while there's a minor gap, `pm context` MUST tell the session to suggest `/pm:upgrade` at the next natural break; while there's a major gap, it MUST tell the session to make no project meta changes, other than through `/pm:upgrade`, until the gap is closed.
+- **REQ-UPG-005** Check: `pm check` MUST report a major gap at its `pluginVersion` level and a minor gap as info.
+- **REQ-UPG-006** Version command: `pm version` MUST print the recorded and installed versions and the gap; `--record` MUST set `plugin.version` to the installed `<major>.<minor>` and change nothing else; if the recorded version is ahead, then `--record` MUST refuse.
+- **REQ-UPG-007** Safe start: the upgrade skill MUST refuse to start while the project meta has uncommitted changes or another holder's lock, and MUST hold the project meta's lock while it changes the project meta. Verified by review: the `upgrade` skill's steps.
+- **REQ-UPG-008** Changelog-driven: the upgrade skill MUST read every changelog entry in the gap, propose this project's changes with their reasons, wait for the user's approval, commit each step separately, and record the new version only once `pm check` passes. Verified by review: the `upgrade` skill's steps.
+- **REQ-UPG-009** Semver contract: each release MUST bump the version the plugin README's "Releases" section requires, and a change a project must follow MUST ship in a major release (below 1.0, a minor one), with release notes that say what a project must change. Verified by review: each release PR, against the README's "Releases".
 
 ## Hooks (HOOK)
 
