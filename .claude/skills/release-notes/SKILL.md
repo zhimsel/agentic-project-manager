@@ -66,6 +66,11 @@ Shape each one to its release: no fixed sections; the checklist above says what 
 The entry keeps a short notice for people (what changed, that `/pm:upgrade` handles it) and links the doc at the release's tag, as `CONTRIBUTING.md` says.
 Never move or delete one: a project may skip several releases, and reads them all from its installed plugin.
 
+## Mislabeled releases
+
+If an earlier release turns out to have the wrong bump, follow "Releases" in `CONTRIBUTING.md`: the next release carries the fix, bumped at least as far as the change needed, with the instructions in its own notes; the old entry only gets a notice pointing there.
+Notes on the old entry alone never reach the projects that already took it.
+
 ## What to leave out
 
 - Changes no user or project sees: tests, CI, the repo's own docs and tooling (their PRs often carry `skip-changelog` or `maintenance`).

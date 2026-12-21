@@ -29,6 +29,7 @@ This skill is the exception to the session context's "no project meta changes" d
 
 1. Read the entries of `${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md` newer than the recorded version, up to the installed one, notices included.
    An entry may link to an upgrade doc (`docs/upgrades/<version>.md`) with the longer instructions: read it from `${CLAUDE_PLUGIN_ROOT}`, not the web.
+   An entry with a notice saying it was mislabeled points to the release that carries the fix: follow that one.
    Delegate this to a cheap model only for a long gap, and check its summary against the entries.
 2. For each change, decide whether this project must follow it (any breaking change: a `**Breaking:**` bullet or a notice), may want to (new behavior), or can ignore it (fixes).
    Look where it can land, not just where the notes say:

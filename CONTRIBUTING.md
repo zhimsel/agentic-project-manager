@@ -80,6 +80,10 @@ Each release decides whether it needs one and what goes in it; the entry links t
 Link it at the release's tag (`https://github.com/zhimsel/agentic-project-manager/blob/vX.Y.Z/docs/upgrades/X.Y.Z.md`): the GitHub release body can't resolve a relative link, and the upgrade skill reads the same path from the installed plugin.
 Never move or delete an upgrade doc: an installed plugin has no git history, and a project may skip several releases.
 
+A release later found to be mislabeled (a patch that needed a minor, a minor that broke projects) can't be re-tagged, and projects that already took it won't see a gap for it again.
+So the next release carries the fix: bump it at least as far as the mislabeled change needed, and give the instructions in its own notes.
+Then add a notice to the mislabeled entry, in `CHANGELOG.md` and its GitHub release text, saying it was mislabeled and pointing to that release.
+
 ### What the release does
 
 On merge, the "Release: tag and publish" workflow:
