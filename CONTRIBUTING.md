@@ -23,11 +23,11 @@ The labels are defined in [`.github/labels.yaml`](.github/labels.yaml) and synce
 | `skip-changelog`  | Not user-facing: no release notes, no version of its own.                                |
 | `maintenance`     | Dependencies, CI, formatting: informational, doesn't affect the notes.                   |
 
-While the version is `0.x`, a breaking change bumps the minor version.
+While the version is `0.x`, a breaking change bumps the minor version (projects treat it as major).
 
 ### Drafting a release
 
-1. Read every PR merged since the last release (the "Unreleased changes" link in `CHANGELOG.md` shows the commits) and pick the new version from their labels.
+1. Read every PR merged since the last release (the "Unreleased changes" link in `CHANGELOG.md` shows the commits) and pick the new version from their labels, as "Releases" in the [README](README.md#releases) defines each bump: projects act on the bump alone.
 2. Add an entry for it at the top of `CHANGELOG.md`, below the `Unreleased` link, in the format below.
 3. Set `version` in `.claude-plugin/plugin.json` to the same version.
    Plugin updates reach users only when that field changes.
@@ -52,6 +52,16 @@ Also:
 - A PR needn't be one bullet: combine PRs for one change, split a PR with several.
   Link a single change to its commit as `pull/N/commits/SHA`, not `commit/SHA`.
 - Write each bullet in the imperative, so it reads without context.
+
+Projects follow releases with `/pm:upgrade`, which works out a project's changes from these notes alone.
+So a change that projects must follow (a major release) says, in a notice or its bullets:
+
+- what a project must change, old name to new: directories, files, `pm.conf` keys, skills, template and overlay names;
+- where else the old form may appear: the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
+- what to leave alone: history, and text that describes the old form;
+- any step each machine takes separately, such as moving ignored files on every clone.
+
+A minor release's notes say what a project may want to adopt, and how.
 
 ### What the release does
 

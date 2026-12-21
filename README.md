@@ -44,11 +44,26 @@ Requirements/compatibility:
 - Managing the project as a whole (status, priorities, what's next): `/pm:coordinator`, the main entry point.
 - Working on one workstream: `/pm:workstream <name>` to start, `/pm:handoff` at a break.
 
+## Releases
+
+Projects act on the version number alone, so `pm` follows [Semantic Versioning](https://semver.org) strictly:
+
+- **Major:** anything that breaks a project, including any layout or config change a project must follow (a renamed directory, file, skill or `pm.conf` key; a changed rule that a project's own files restate).
+- **Minor:** new or changed behavior a project may want to adopt, but needn't.
+- **Patch:** fixes that need no change in any project.
+
+While the version is 0.x, a minor release may break projects too, so it counts as major.
+
+Each project records the plugin version it was last brought up to (`plugin.version` in `pm.conf`).
+After a plugin update, sessions say when the project needs `/pm:upgrade`: at the next natural break after a minor release, before any further project meta change after a major one.
+It reads the release notes in between, proposes this project's changes, and makes them once you approve.
+
 ## Docs
 
 - [Getting started](docs/getting-started.md): install, concepts, a first project and session.
 - [Adopting an existing project](docs/adopting.md).
 - [Configuration](docs/configuration.md): `pm.conf`, the checks, the CLI.
+- [Releases](#releases): what each version bump may contain, and following them with `/pm:upgrade`.
 - [Design](docs/design.md): how it works and why; [spec](docs/spec.md): the requirements every change must meet.
 - [Contributing](CONTRIBUTING.md).
 
