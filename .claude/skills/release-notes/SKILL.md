@@ -13,7 +13,7 @@ Notes written in a PR follow "Notes in a PR" there: no version header, no links 
 
 Two distinct entities consume the release notes, in slightly different ways:
 
-- Humans, on the GitHub release: one entry at a time, so each entry repeats its own link definitions.
+- Humans, possibly on the GitHub releases (one entry at a time, so each entry repeats its own link definitions).
   They skim: short bullets, one- or two-line notices, and the PR or commit when they want more.
 - `/pm:upgrade` (`skills/upgrade/SKILL.md`), running in a project: it reads the entries between the version the project records and the installed one, and plans that project's changes from them alone.
   It knows nothing of this repo's PRs, design discussions or commits: an installed plugin has no git history, only the files of its version.
@@ -39,7 +39,7 @@ The `breaking-change` label marks those PRs; check the unlabeled ones too, since
 
 Every breaking change gets a bullet prefixed `**Breaking:**`, whether or not it also has a notice.
 A notice at the top is for one that needs more explaining than its bullet: it shows one or two lines and folds the rest into `<details>`.
-Detail only the upgrade skill needs can also go in a `<details>` block at the bottom of the entry, or an upgrade doc (below).
+Non-notice details that only the upgrade skill needs can also go in a `<details><summary>...` block at the bottom of the entry, or an upgrade doc (below).
 Between them, each breaking change gives as much of this as applies:
 
 - the old and new form, literally and in backticks: paths, file names, `pm.conf` keys, `/pm:<skill>` names, headings, so the upgrade skill can search for them;
@@ -50,21 +50,21 @@ Between them, each breaking change gives as much of this as applies:
 - steps each machine takes separately (ignored files such as `raw/` to move on every clone, local config), and the order steps must run in when one depends on another;
 - how to tell it's done: the `pm check` finding that flags the old form, if one does.
 
-Don't list what reaches projects by itself: core rules, skills, the CLI and default templates update with the plugin.
-Only the project's own files need a project change.
+- Don't list what reaches projects by itself: core rules, skills, the CLI and default templates update with the plugin.
+- Only the project's own files need a project change.
 
-## Backwards-compatible changes and new features (minor release)
+## Line items (any release)
 
-Keep the bullet short; what the project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) goes on an italic sub-bullet, or in the `<details>` block at the bottom when it's longer.
-A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
+- Keep each bullet short; what a project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) goes on an italic sub-bullet, or in the `<details>` block at the bottom when it's longer.
+- A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
 
 ## Upgrade docs
 
-When the instructions outgrow a notice, even folded into `<details>` (more than a few paragraphs), move them to `docs/upgrades/X.Y.Z.md`, for a release of any size.
-A breaking change that fits in one line or one notice needs none.
-Shape each one to its release: no fixed sections; the checklist above says what it must cover.
-The entry keeps a short notice for people (what changed, that `/pm:upgrade` handles it) and links the doc at the release's tag, as `CONTRIBUTING.md` says.
-Never move or delete one: a project may skip several releases, and reads them all from its installed plugin.
+- When the instructions outgrow a notice, even folded into `<details>` (more than a few paragraphs), move them to `docs/upgrades/X.Y.Z.md`, for a release of any size.
+- A breaking change that fits in one line or one notice needs none.
+- Shape each one to its release: no fixed sections; the checklist above says what it must cover.
+- The entry keeps a short notice for people (what changed, that `/pm:upgrade` handles it) and links the doc at the release's tag, as `CONTRIBUTING.md` says.
+- Never move or delete one: a project may skip several releases, and reads them all from its installed plugin.
 
 ## Mislabeled releases (incorrect version bumps)
 
@@ -78,7 +78,7 @@ _Notes on the old entry alone won't reach any projects that already took it._
 
 ## What to leave out
 
-- Changes no user or project sees: tests, CI, the repo's own docs and tooling (their PRs often carry `skip-changelog` or `maintenance`).
+- Changes that aren't user-facing (consumer projects are users): tests, CI, the repo's own docs and tooling (their PRs often carry `skip-changelog` or `maintenance`).
   Refactors stay in, in case one brings a bug with it.
 - Design reasons and history: link the PR for those, but never make a bullet depend on it.
 - Development-mode notes: dev mode loads the working tree, and its users migrate by hand.

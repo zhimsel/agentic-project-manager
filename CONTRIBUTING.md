@@ -23,7 +23,8 @@ The labels are defined in [`.github/labels.yaml`](.github/labels.yaml) and synce
 | `skip-changelog`  | Not user-facing: no release notes, no version of its own.                                |
 | `maintenance`     | Dependencies, CI, formatting: informational, doesn't affect the notes.                   |
 
-While the version is `0.x`, a breaking change bumps the minor version (projects treat it as major).
+> [!WARNING]
+> While the version is `0.x`, a breaking change bumps the minor version (projects treat it as major).
 
 ### Drafting a release
 
