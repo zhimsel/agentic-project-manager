@@ -64,8 +64,8 @@ Also:
   Extra info (reasons, explanation) goes on italic sub-bullets, kept to a minimum: readers can open the PR or commit for more.
 - Detail only `/pm:upgrade` needs goes in a notice at the top, a collapsed `<details>` block at the bottom of the entry, or an upgrade doc (below).
 
-Projects follow releases with `/pm:upgrade`, which works out a project's changes from these notes alone.
-So a change that projects must follow (a major release) says, in a notice, a `<details>` block or an upgrade doc:
+Projects update themselves against releases of this plugin with `/pm:upgrade`, which works out what a project can/must change from these notes alone.
+So a breaking change that projects **must** update against (in a major release) says, in its bullet, a notice, a `<details>` block or an upgrade doc:
 
 - what a project must change, old name to new: directories, files, `pm.conf` keys, skills, template and overlay names;
 - where else the old form may appear: the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;

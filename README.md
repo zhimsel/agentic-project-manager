@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > **Status:** open beta (v0.x).
-> Breaking changes may occur in minor releases until v1.0.
+> Breaking changes may occur in minor releases until v1.0, so `/pm:upgrade` treats every minor release as major until then.
 > Pin a version and read the release notes before upgrading.
 
 A project-management system for large, agent-assisted projects that span several repos and branches.
@@ -46,17 +46,22 @@ Requirements/compatibility:
 
 ## Releases
 
-Projects act on the version number alone, so `pm` follows [Semantic Versioning](https://semver.org) strictly:
+This plugin follows [Semantic Versioning](https://semver.org) strictly.
+Downstream projects use solely the version bump to determine if and how urgently they need to apply changes to themselves when their plugins are upgraded.
+Thus:
 
-- **Major:** anything that breaks a project, including any layout or config change a project must follow (a renamed directory, file, skill or `pm.conf` key; a changed rule that a project's own files restate).
-- **Minor:** new or changed behavior a project may want to adopt, but needn't.
-- **Patch:** fixes that need no change in any project.
-
-While the version is 0.x, a minor release may break projects too, so it counts as major.
+- **Major release (`X.y.z`):** anything that breaks a project, including any layout or config change a project must follow (e.g. a renamed directory, file, skill or `pm.conf` key; a changed rule that a project's own files contradict).
+- **Minor release (`x.Y.z`):** backwards-compatible changes or additions that can generally be safely applied, or opted-in to.
+- **Patch release (`x.y.Z`):** small changes that are safe to apply in any project automatically (e.g. bug fixes).
 
 Each project records the plugin version it was last brought up to (`plugin.version` in `pm.conf`).
-After a plugin update, sessions say when the project needs `/pm:upgrade`: at the next natural break after a minor release, before any further project meta change after a major one.
-It reads the release notes in between, proposes this project's changes, and makes them once you approve.
+After a plugin update, sessions will say when the project needs `/pm:upgrade`, depending on the version bump:
+
+- Patch releases only? It won't.
+- Minor releases only? _Suggest_ it at the next natural break.
+- Major releases? _Require it_ before any further project meta changes are made.
+
+`/pm:upgrade` reads the release notes in between, proposes this project's changes, and makes them once you approve.
 
 ## Docs
 

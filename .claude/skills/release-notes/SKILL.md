@@ -21,16 +21,19 @@ Notes written in a PR follow "Notes in a PR" there: no version header, no links 
 
 Projects act on the version number before anyone reads a note (README, "Releases"):
 
-- **Patch:** sessions say nothing and the upgrade skill never runs, so a patch entry must not hold anything a project should do.
+- **Patch:** sessions say nothing and the upgrade skill never runs, so a patch entry must not hold any changes that a project must act against.
   If a fix needs a project change, it isn't a patch.
-- **Minor:** sessions suggest `/pm:upgrade` at the next break; the notes say what a project may adopt, and how.
+- **Minor:** sessions suggest `/pm:upgrade` at the next break; the notes say what a project may/should adopt, and how.
+  Changes to layout, process, etc that are "backwards compatible" (i.e. won't break the project if applied only in one session to one workstream) can be in a minor release.
 - **Major:** sessions stop changing the project meta until `/pm:upgrade` runs; the notes must say everything a project has to change.
 - **While 0.x, every minor release is treated as major:** write its notes to the major standard, even if nothing in it breaks.
 
-Any change to what a project holds is major (0.x: minor): a renamed directory, file, skill, template or `pm.conf` key, or a core rule that projects' own files restate.
+A change is breaking only if a project that doesn't act on it right away breaks or runs into trouble: a directory or `pm.conf` key the CLI now looks for under a new name, a core rule that projects' own files now contradict.
+Not every rename or rule change is breaking: one a project can take up later, or one workstream at a time, fits a minor release.
+Decide it for each release, and discuss it with the releaser.
 The `breaking-change` label marks those PRs; check the unlabeled ones too, since a skill rename is easy to miss.
 
-## What a project must change (major)
+## Project requires immediate upgrade (breaking changes, major release)
 
 Keep it short for people and complete for the upgrade skill: a notice at the top that shows one or two lines and folds the rest into `<details>`, a `<details>` block at the bottom of the entry, or an upgrade doc (below).
 One item per change, each with:
@@ -46,7 +49,7 @@ One item per change, each with:
 Don't list what reaches projects by itself: core rules, skills, the CLI and default templates update with the plugin.
 Only the project's own files need a project change.
 
-## What a project may adopt (minor)
+## Backwards-compatible changes and new features (minor release)
 
 Keep the bullet short; what the project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) goes on an italic sub-bullet, or in the `<details>` block at the bottom when it's longer.
 A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
