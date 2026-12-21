@@ -83,7 +83,8 @@ Never move or delete an upgrade doc: an installed plugin has no git history, and
 
 A release later found to be mislabeled (a patch that needed a minor, a minor that broke projects) can't be re-tagged, and projects that already took it won't see a gap for it again.
 So fix its entry in `CHANGELOG.md` (a notice, corrected wording), and edit its GitHub release to match.
-Then the next release opens with a `> [!CAUTION]` notice pointing to the corrected entry, with a collapsed diff of what changed there; bump it higher than it would otherwise need if the mistake calls for it.
+Then the next release opens with a `> [!CAUTION]` notice pointing to the corrected entry, with a collapsed diff of what changed there.
+That release must be at least a minor, since a patch never runs `/pm:upgrade` and the correction would reach no project; it's a major if the mislabeled release should have been one.
 
 ### What the release does
 

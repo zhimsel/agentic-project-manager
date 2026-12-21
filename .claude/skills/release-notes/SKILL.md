@@ -72,7 +72,7 @@ If an earlier release turns out to have increased the version number incorrectly
 
 1. Adjust the previous release in CHANGELOG.md (the matching GitHub `release` will need to be updated directly to match), adding a notice, adjusting wording, whatever it is.
 2. Add a `CAUTION` notice in the next release to notify users (and the `upgrade` skill) it needs to look at the older release for a new notice; include a collapsed diff of what was changed in the old release.
-3. Depending on the nature of the mistake, the next release may need to be bumped higher than it normally would (to match the "retroactive" bump of the old release).
+3. The next release must be at least a minor, since patch releases never run the `upgrade` skill and the correction would reach no project; make it a major if the old release should have been one (to match the "retroactive" bump of the old release).
 
 _Notes on the old entry alone won't reach any projects that already took it._
 
