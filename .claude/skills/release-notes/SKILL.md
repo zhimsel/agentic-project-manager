@@ -57,6 +57,8 @@ Between them, each breaking change gives as much of this as applies:
 
 - Keep each bullet short; what a project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) goes on an italic sub-bullet, or in the `<details>` block at the bottom when it's longer.
 - A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
+- A change to what a project holds (a new `pm.conf` key, a file it now keeps) goes under `### Changed`, next to the change that uses it; `### Added` is for new skills, commands and checks.
+- Introduce a new skill or check with "a", not "the" (`Add a /pm:upgrade skill`): the reader hasn't met it yet.
 
 ## Upgrade docs
 
