@@ -34,6 +34,10 @@ Old rules that contradict the core rules or the adopt skill; the user decides ea
 | -------- | ------- | -------------------------------------- | -------- |
 | <text>   | <text>  | <keep the project's, take pm's, merge> | <user's> |
 
+## For a prune
+
+<Notes found to contradict a decision during the conversion, left as they are for a `/pm:prune` pass afterwards; one per line, with the file and the decision.>
+
 ## Steps
 
 - [ ] <one commit each, in order; ticked as each lands>

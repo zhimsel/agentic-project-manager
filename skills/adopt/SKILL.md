@@ -58,6 +58,7 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   Hooks that duplicate the plugin's (session start, pre-compact, git lock) are removed.
 - **Decisions:** numbered entries become named ones (`### <short name> (<date>)`) with a matching index; every citation of a number in the meta becomes the name; if the project still uses other IDs (steps, review items), set `check.bareIds.pattern` in `pm.conf` so none is cited alone.
   Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
+  Notes found to contradict a decision (while renaming citations or folding) aren't fixed in the conversion: list them under the plan's `## For a prune`, for a `/pm:prune` pass afterwards.
   A superseded decision is folded into the one that replaced it.
   For each fold, find out whether the superseding decision is built yet, in the repos or the live system, not only in the meta's prose; if it isn't, the folded entry says so (the old state still runs, the new one is the target).
   Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
@@ -97,5 +98,6 @@ If the user asks to push before Finish, say that first.
 3. Report: what changed, what was dropped, what's left to tighten, and how to roll back (`git reset --hard <tag>`, then restore the backed-up untracked files).
 4. Ask the user to confirm the result.
    Only then push (as `meta.push` allows, or if they ask) and delete the working directory and its exclude line; the tag stays, local.
-5. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
-6. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").
+5. If `## For a prune` lists anything, suggest a `/pm:prune` pass with that list, before the working directory goes; if the user wants it later, copy the list into `TODO.md` first.
+6. Tell the user to restart sessions that run on the old system (clear them), since their loaded rules and skills are gone.
+7. If this skill proved wrong or missing something, fix it as the core rules say ("Skills improve themselves").
