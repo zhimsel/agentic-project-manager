@@ -141,7 +141,7 @@ How a project follows plugin releases: semver says how far apart the plugin and 
 - **REQ-UPG-005** Check: `pm check` MUST report a major gap at its `pluginVersion` level and a minor gap as info.
 - **REQ-UPG-006** Version command: `pm version` MUST print the recorded and installed versions and the gap; `--record` MUST set `plugin.version` to the installed `<major>.<minor>` and change nothing else; if the recorded version is ahead, then `--record` MUST refuse.
 - **REQ-UPG-007** Safe start: the upgrade skill MUST refuse to start while the project meta has uncommitted changes or another holder's lock, and MUST hold the project meta's lock while it changes the project meta. Verified by review: the `upgrade` skill's steps.
-- **REQ-UPG-008** Changelog-driven: the upgrade skill MUST read every changelog entry in the gap, propose this project's changes with their reasons, wait for the user's approval, commit each step separately, and record the new version only once `pm check` passes. Verified by review: the `upgrade` skill's steps.
+- **REQ-UPG-008** Changelog-driven: the upgrade skill MUST read every changelog entry in the gap and the upgrade docs they link to, from the installed plugin, propose this project's changes with their reasons, wait for the user's approval, commit each step separately, and record the new version only once `pm check` passes. Verified by review: the `upgrade` skill's steps.
 - **REQ-UPG-009** Semver contract: each release MUST bump the version the plugin README's "Releases" section requires, and a change a project must follow MUST ship in a major release (below 1.0, a minor one), with release notes that say what a project must change. Verified by review: each release PR, against the README's "Releases".
 
 ## Hooks (HOOK)

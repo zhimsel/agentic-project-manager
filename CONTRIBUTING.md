@@ -54,7 +54,7 @@ Also:
 - Write each bullet in the imperative, so it reads without context.
 
 Projects follow releases with `/pm:upgrade`, which works out a project's changes from these notes alone.
-So a change that projects must follow (a major release) says, in a notice or its bullets:
+So a change that projects must follow (a major release) says, in a notice, its bullets or an upgrade doc:
 
 - what a project must change, old name to new: directories, files, `pm.conf` keys, skills, template and overlay names;
 - where else the old form may appear: the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
@@ -62,6 +62,11 @@ So a change that projects must follow (a major release) says, in a notice or its
 - any step each machine takes separately, such as moving ignored files on every clone.
 
 A minor release's notes say what a project may want to adopt, and how.
+
+Upgrade instructions too long for a notice, even folded in `<details>` (more than a few paragraphs), go in an upgrade doc, `docs/upgrades/X.Y.Z.md`, for a release of any size.
+Each release decides whether it needs one and what goes in it; the entry links to it when it exists.
+Link it at the release's tag (`https://github.com/zhimsel/agentic-project-manager/blob/vX.Y.Z/docs/upgrades/X.Y.Z.md`): the GitHub release body can't resolve a relative link, and the upgrade skill reads the same path from the installed plugin.
+Never move or delete an upgrade doc: an installed plugin has no git history, and a project may skip several releases.
 
 ### What the release does
 

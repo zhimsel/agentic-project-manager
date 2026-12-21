@@ -274,7 +274,7 @@ Reading the changelog is left to the skill, so sessions that don't upgrade don't
 The `upgrade` skill:
 
 - refuses to start with uncommitted project meta changes or another session's lock, and is best run in a fresh session with no others working in the project, since moved files break the paths running sessions hold;
-- reads every changelog entry in the gap and reasons about its impact on this project: its config, rules, overlays and template overrides, its own skills, text in other repos and external docs that point into the project meta; release notes need no special section for it;
+- reads every changelog entry in the gap, and the upgrade docs they link to (`docs/upgrades/`, for instructions too long for an entry), and reasons about its impact on this project: its config, rules, overlays and template overrides, its own skills, text in other repos and external docs that point into the project meta; release notes need no special section for it;
 - proposes the changes, each with its reason, and waits for the user's approval; per-machine steps (ignored files to move on each clone) and edits other sessions own (code repos under their push policy, external docs) are listed apart from the project meta's commits;
 - holds `pm lock` on the project meta, commits each step, runs `pm check` until it passes, then records the new version with `pm version --record`;
 - tells the user which running sessions must restart or refresh.

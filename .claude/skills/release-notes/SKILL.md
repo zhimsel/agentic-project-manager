@@ -12,7 +12,7 @@ This skill adds what those rules exist for, and the checks that make an upgrade 
 
 - People, on the GitHub release: one entry at a time, so each entry repeats its own link definitions.
 - `/pm:upgrade` (`skills/upgrade/SKILL.md`), running in someone else's project: it reads the entries between the version the project records and the installed one, and plans that project's changes from them alone.
-  It knows nothing of this repo's PRs, design discussions or commits, and may not be able to fetch them.
+  It knows nothing of this repo's PRs, design discussions or commits: an installed plugin has no git history, only the files of its version.
   An instruction that lives only in a PR description, a commit or `docs/design.md` never reaches a project.
 
 ## Pick the bump first
@@ -30,7 +30,7 @@ The `breaking-change` label marks those PRs; check the unlabeled ones too, since
 
 ## What a project must change (major)
 
-Put it in a notice at the top of the entry (`> [!WARNING]`, folded into `<details>` when long), one item per change, each with:
+Put it in a notice at the top of the entry (`> [!WARNING]`, folded into `<details>` when long, or in an upgrade doc, below), one item per change, each with:
 
 - the old and new form, literally and in backticks: paths, file names, `pm.conf` keys, `/pm:<skill>` names, headings, so the upgrade skill can search for them;
 - where the old form may appear in a project: `pm.conf`, `AGENTS.md`, `.pm/overlays/<skill>.md` (an overlay for a renamed skill is skipped without a word), `.pm/templates/`, the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
@@ -48,6 +48,14 @@ Only the project's own files need a project change.
 Under `Added` or `Changed`, say what the project would change to adopt it (a `pm.conf` key and its value, an overlay to drop or simplify) and why it might want to.
 A bullet with no project action is fine; the upgrade skill then has nothing to propose for it.
 
+## Upgrade docs
+
+When the instructions outgrow a notice, even folded into `<details>` (more than a few paragraphs), move them to `docs/upgrades/X.Y.Z.md`, for a release of any size.
+A breaking change that fits in one line or one notice needs none.
+Shape each one to its release: no fixed sections; the checklist above says what it must cover.
+The entry keeps a short notice for people (what changed, that `/pm:upgrade` handles it) and links the doc at the release's tag, as `CONTRIBUTING.md` says.
+Never move or delete one: a project may skip several releases, and reads them all from its installed plugin.
+
 ## What to leave out
 
 - Changes no user or project sees: tests, CI, refactors, the repo's own docs and tooling (their PRs carry `skip-changelog` or `maintenance`).
@@ -58,7 +66,7 @@ A bullet with no project action is fine; the upgrade skill then has nothing to p
 ## Check the entry
 
 1. Read only the new entry, as the upgrade skill would, with no other context: could it plan every required change in an unfamiliar project from it?
-2. Every old name and new name is exact and in backticks; every required change sits in the notice, not only in a bullet.
+2. Every old name and new name is exact and in backticks; every required change sits in the notice or the upgrade doc, not only in a bullet; a doc that exists is linked from the entry.
 3. The bump matches the content: nothing in a patch needs project action; every required change is in a major (0.x: minor).
 4. For a release with required changes, try it: in a scratch project made by the previous release's `pm init` (a worktree at its tag), apply the change it describes, then run `/pm:upgrade` with this checkout as the plugin and compare its plan with what the release needs.
    A gap in that plan is a gap in the notes.
