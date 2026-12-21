@@ -81,8 +81,8 @@ Link it at the release's tag (`https://github.com/zhimsel/agentic-project-manage
 Never move or delete an upgrade doc: an installed plugin has no git history, and a project may skip several releases.
 
 A release later found to be mislabeled (a patch that needed a minor, a minor that broke projects) can't be re-tagged, and projects that already took it won't see a gap for it again.
-So the next release carries the fix: bump it at least as far as the mislabeled change needed, and give the instructions in its own notes.
-Then add a notice to the mislabeled entry, in `CHANGELOG.md` and its GitHub release text, saying it was mislabeled and pointing to that release.
+So fix its entry in `CHANGELOG.md` (a notice, corrected wording), and edit its GitHub release to match.
+Then the next release opens with a `> [!CAUTION]` notice pointing to the corrected entry, with a collapsed diff of what changed there; bump it higher than it would otherwise need if the mistake calls for it.
 
 ### What the release does
 

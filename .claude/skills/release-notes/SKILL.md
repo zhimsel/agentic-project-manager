@@ -66,10 +66,15 @@ Shape each one to its release: no fixed sections; the checklist above says what 
 The entry keeps a short notice for people (what changed, that `/pm:upgrade` handles it) and links the doc at the release's tag, as `CONTRIBUTING.md` says.
 Never move or delete one: a project may skip several releases, and reads them all from its installed plugin.
 
-## Mislabeled releases
+## Mislabeled releases (incorrect version bumps)
 
-If an earlier release turns out to have the wrong bump, follow "Releases" in `CONTRIBUTING.md`: the next release carries the fix, bumped at least as far as the change needed, with the instructions in its own notes; the old entry only gets a notice pointing there.
-Notes on the old entry alone never reach the projects that already took it.
+If an earlier release turns out to have increased the version number incorrectly:
+
+1. Adjust the previous release in CHANGELOG.md (the matching GitHub `release` will need to be updated directly to match), adding a notice, adjusting wording, whatever it is.
+2. Add a `CAUTION` notice in the next release to notify users (and the `upgrade` skill) it needs to look at the older release for a new notice; include a collapsed diff of what was changed in the old release.
+3. Depending on the nature of the mistake, the next release may need to be bumped higher than it normally would (to match the "retroactive" bump of the old release).
+
+_Notes on the old entry alone won't reach any projects that already took it._
 
 ## What to leave out
 
