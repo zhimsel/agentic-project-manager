@@ -37,8 +37,8 @@ The `breaking-change` label marks those PRs; check the unlabeled ones too, since
 
 ## Project requires immediate upgrade (breaking changes, major release)
 
-A breaking change that fits in one line is a regular bullet, prefixed `**Breaking:**`.
-A notice at the top is for one that needs more explaining: it shows one or two lines and folds the rest into `<details>`.
+Every breaking change gets a bullet prefixed `**Breaking:**`, whether or not it also has a notice.
+A notice at the top is for one that needs more explaining than its bullet: it shows one or two lines and folds the rest into `<details>`.
 Detail only the upgrade skill needs can also go in a `<details>` block at the bottom of the entry, or an upgrade doc (below).
 Between them, each breaking change gives as much of this as applies:
 
@@ -82,7 +82,7 @@ Notes on the old entry alone never reach the projects that already took it.
 ## Check the entry
 
 1. Read only the new entry, as the upgrade skill would, with no other context: could it plan every required change in an unfamiliar project from it?
-2. Every old name and new name is exact and in backticks; every breaking change has a `**Breaking:**` bullet or a notice, and anything longer than a line sits in a notice, a `<details>` block or the upgrade doc; a doc that exists is linked from the entry.
+2. Every old name and new name is exact and in backticks; every breaking change has a `**Breaking:**` bullet, notice or not, and anything longer than a line sits in a notice, a `<details>` block or the upgrade doc; a doc that exists is linked from the entry.
 3. Common Changelog categories (`### Changed`, `### Added`, `### Removed`, `### Fixed`); bullets about as long as a commit subject, extra info on italic sub-bullets and kept to a minimum; visible notice text one or two lines.
 4. The bump matches the content: nothing in a patch needs project action; every required change is in a major (0.x: minor).
 5. For a release with required changes, try it: in a scratch project made by the previous release's `pm init` (a worktree at its tag), apply the change it describes, then run `/pm:upgrade` with this checkout as the plugin and compare its plan with what the release needs.

@@ -27,7 +27,7 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 ### Changed
 
 - Record the plugin version each project was last brought up to in `pm.conf`
-- During startup/checks, compare installed plugin version with last recorded version (from `pm.conf`)
+- **Breaking:** During startup/checks, compare installed plugin version with last recorded version (from `pm.conf`)
     - _Minor releases will suggest `/pm:upgrade` at the next break._
     - _Major releases will **require** `/pm:upgrade` before any further project meta changes_.
 
