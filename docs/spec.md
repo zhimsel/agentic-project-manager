@@ -77,7 +77,7 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 - **REQ-FACT-006** Behind base: an `open` row's branch more than `behindBase.max` commits behind its base MUST be reported.
 - **REQ-FACT-007** Done subprojects: a `done` subproject MUST NOT have `open` Branches rows.
 - **REQ-FACT-008** Unclaimed branches: branches no subproject claims SHOULD be reported as info.
-- **REQ-FACT-009** Hashes: commit hashes cited in current text MUST resolve in some repo on the machine.
+- **REQ-FACT-009** Hashes: commit hashes cited in current text (7–12 or 40 hex characters in a code span) MUST resolve in some repo on the machine.
 - **REQ-FACT-010** Past dates: "until", "by", "due" and similar dates in current text MUST NOT be past.
 - **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` subproject.
 - **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file.

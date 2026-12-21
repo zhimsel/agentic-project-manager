@@ -102,7 +102,7 @@ Some also take a `max`.
 | `doneBranches` | error         | An `open` branch in a `done` subproject.                                                        |
 | `unclaimed`    | info          | A local branch no subproject lists.                                                             |
 | `pointers`     | error         | A `` `repo:path#heading` `` pointer to a file or heading that doesn't exist.                    |
-| `hashes`       | error         | A commit hash in current text that no repo has.                                                 |
+| `hashes`       | error         | A commit hash (7–12 or 40 hex characters) in current text that no repo has.                     |
 | `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                                 |
 | `waitsOnDone`  | error         | Current text waiting on a subproject that's `done`.                                             |
 

@@ -350,7 +350,7 @@ def check_facts(root, report, repos, readmes, statuses):
     text = current_text(root, report.config, readmes)
     clones = [c for c in (repos.clone(r) for r in repos.names) if c] + [root]
     for f, n, line in text:
-        for h in re.findall(r"`([0-9a-f]{7,40})`", line):
+        for h in HASH.findall(line):
             if not any(git("cat-file", "-e", f"{h}^{{commit}}", cwd=c, check=False).returncode == 0 for c in clones):
                 report("hashes", f"{f.relative_to(root)}:{n}: commit {h} isn't in any repo on this machine")
         m = re.search(r"\b(until|by|before|ends?|expires?|due) (about |around )?(\d{4}-\d{2}-\d{2})", line)
@@ -662,6 +662,9 @@ OLD_SHAPES = (
     (re.compile(r"\s*(- )?\*\*Waiting on \S[^*]*:\*\*"),
      "have a `**Waiting on <someone>:**` line, for `**Waiting on:**` (one ask per STATUS.md line)"),
 )
+# Short hashes as git abbreviates them, or full SHA-1s; other hex (an MD5, a 16-character
+# device ID) is something else.
+HASH = re.compile(r"`([0-9a-f]{7,12}|[0-9a-f]{40})`")
 SURVEY_EXAMPLES = 3
 # Checks that pass trivially when the project has nothing in the shape they read.
 SURVEY_COUNTED = ("waitingOn", "branches", "decisions", "links")

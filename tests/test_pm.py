@@ -782,6 +782,11 @@ class FactsTest(ProjectTest):
         self.edit("projects/alpha/README.md", f"`{real}`", "`deadbee`")
         self.assertFact("hashes", "commit deadbee")
 
+    # REQ-FACT-009
+    def test_other_hex_isnt_a_hash(self):
+        self.handoff("device `0123456789abcdef`, checksum `" + "d41d8cd98f00b204e9800998ecf8427e" + "`.")
+        self.assertEqual(self.facts().returncode, 0, self.facts().stdout)
+
     # REQ-FACT-010
     def test_past_date(self):
         self.handoff("finish by 2020-01-01.")
