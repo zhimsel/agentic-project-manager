@@ -600,6 +600,10 @@ class AdoptSurveyTest(unittest.TestCase):
         self.assertIn("projects/web/README.md: missing '**Status:**' line", out)
 
     # REQ-ADOPT-002
+    def test_checks_with_nothing_to_check(self):
+        self.assertIn("- Found nothing to check: `branches`, `decisions`, `links`.", self.survey())
+
+    # REQ-ADOPT-002
     def test_git(self):
         self.assertIn("upstream `none`", self.survey())
         (self.root / "notes.md").write_text("new\n")

@@ -99,7 +99,7 @@ What `pm init` creates, and what it must never overwrite or commit.
 Moving an existing project to `pm`, with the user approving each step and nothing lost.
 
 - **REQ-ADOPT-001** Read-only survey: `pm adopt --survey` MUST NOT change anything in the project, ignored files included.
-- **REQ-ADOPT-002** Survey content: the survey MUST report git state, layout gaps, existing skills, numbered decisions, old-shape lines, and every check as it would run once adopted.
+- **REQ-ADOPT-002** Survey content: the survey MUST report git state, layout gaps, existing skills, numbered decisions, old-shape lines, and every check as it would run once adopted, naming the checks that found nothing to check.
 - **REQ-ADOPT-003** Working directory: before writing any file, the adopt skill MUST have the user agree to a working directory; the draft plan and file backups MUST live there. `pm adopt --plan` MUST print the draft's path in the default working directory and create nothing. Default is `<project-dir>/.pm/adopt/` (which is also added to the repo's `.git/info/exclude` file, not `.gitignore`).
 - **REQ-ADOPT-004** Approval: the adopt skill MUST NOT commit before the user approves the plan, and each step MUST wait on the user's OK. Verified by review: an adopt pilot.
 - **REQ-ADOPT-005** Nothing lost: every rule and check of the old system MUST be kept, mapped, or listed as dropped. Verified by review: an adopt pilot's diff of old rules against the result.

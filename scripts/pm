@@ -123,6 +123,7 @@ class Report:
         self.errors = 0
         self.echo = echo
         self.found = {}  # check name: its messages
+        self.seen = {}  # check name: how many things it had to check
 
     def level(self, name):
         level = check_setting(self.config, name, "level")
@@ -135,6 +136,9 @@ class Report:
 
     def on(self, name):
         return self.level(name) != "off"
+
+    def saw(self, name, n=1):
+        self.seen[name] = self.seen.get(name, 0) + n
 
     def __call__(self, name, message):
         level = self.level(name)
@@ -458,12 +462,14 @@ def run_checks(root, report, facts=False):
             if WAITING_VARIANT.match(l):
                 report("waitingOn", f"{rel}:{n}: '{l.strip()}': write it as one '**Waiting on:**' line")
         status_waits = any(l.startswith(f"- {name}:") for l in waiting)
+        report.saw("waitingOn", readme_waits + status_waits)
         if readme_waits and not status_waits:
             report("waitingOn", f"{rel} waits on someone, but STATUS.md's 'Waiting on' has no '- {name}:' line")
         elif status_waits and not readme_waits:
             report("waitingOn", f"STATUS.md waits on someone for {name}, but {rel} has no '**Waiting on:**' line")
 
         for n, cells in branch_rows(lines):
+            report.saw("branches")
             if len(cells) != len(BRANCH_COLUMNS):
                 report("branches", f"{rel}:{n}: Branches rows have {len(BRANCH_COLUMNS)} columns "
                        f"({' | '.join(BRANCH_COLUMNS)})")
@@ -512,6 +518,7 @@ def run_checks(root, report, facts=False):
             for link in re.findall(r"\]\(([^)\s]+)\)", text):
                 if re.match(r"[a-z]+:|#", link):
                     continue
+                report.saw("links")
                 target = link.split("#", 1)[0].replace("%20", " ")
                 base = root if target.startswith("/") else f.parent
                 if not (base / target.lstrip("/")).exists():
@@ -540,6 +547,7 @@ def check_decisions(root, report):
         if line.startswith("## "):
             on = line.rstrip() == "## Decisions"
         elif line.startswith("### ") and on:
+            report.saw("decisions")
             name = anchor(line[4:])
             if name in entries:
                 report("decisions", f"DECISIONS.md:{n}: '{line[4:].strip()}' has the same name as line {entries[name]}")
@@ -655,6 +663,8 @@ OLD_SHAPES = (
      "have a `**Waiting on <someone>:**` line, for `**Waiting on:**` (one ask per STATUS.md line)"),
 )
 SURVEY_EXAMPLES = 3
+# Checks that pass trivially when the project has nothing in the shape they read.
+SURVEY_COUNTED = ("waitingOn", "branches", "decisions", "links")
 
 
 def survey_git(root):
@@ -731,6 +741,10 @@ def cmd_adopt(args):
     out += ["", "### Checks", ""]
     if not report.found:
         out.append("- All pass.")
+    # A pass with nothing to check says nothing about the project's shape.
+    empty = [n for n in SURVEY_COUNTED if report.on(n) and n not in report.found and not report.seen.get(n)]
+    if empty:
+        out.append(f"- Found nothing to check: {', '.join(f'`{n}`' for n in empty)}.")
     for name, messages in sorted(report.found.items()):
         out.append(f"- `{name}` ({report.level(name)}): {len(messages)}")
         out += [f"  - {m}" for m in messages[:SURVEY_EXAMPLES]]
