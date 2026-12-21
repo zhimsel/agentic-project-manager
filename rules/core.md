@@ -37,7 +37,8 @@ These rules apply to every session in it; the project's own rules are in its `AG
   People take locks too, for their own rebases.
   Take one (`${CLAUDE_PLUGIN_ROOT}/scripts/pm lock <checkout>`) before a rebase, a run of fast-forwards or several commits in a row, and release it (`pm unlock <checkout>`) when done, even on failure.
   Never remove a lock you didn't create; if one looks stale, ask the user.
-- Never rewrite history in a code repo unless asked; correct earlier commits with `fixup!`/`amend!` commits.
+- Never rewrite history (amend, rebase, reset, force-push) in any repo, the meta included, without the user's consent; correct earlier commits with `fixup!`/`amend!` commits.
+  The project's `AGENTS.md` or the user's own instructions may allow more.
 - Code work goes on branches in worktrees (beside the clone, unless `AGENTS.md` or the user's instructions say otherwise); record each in its subproject's `## Branches` table.
   A clone you find and use that `pm.local.conf` doesn't list gets its full path there (`repo.<name>.path`).
   Switch the session's own directory into one only where `worktrees.switch` in `pm.conf` is on, since it blocks edits to the meta; switch back before editing the meta or checkpointing.

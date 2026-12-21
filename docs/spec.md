@@ -151,6 +151,7 @@ What the loaded rules and the shipped skills make every session do.
 - **REQ-RULE-004** Go-ahead: a session MUST NOT start a new milestone, subproject or larger task without a go-ahead from whoever asked for the work, or an owner. Verified by review: the core rules and skills say so.
 - **REQ-RULE-005** Pull before checkpoint: the checkpoint routine MUST pull the meta before committing. Verified by review: the `project` skill's checkpoint steps.
 - **REQ-RULE-006** Switch back: the core rules MUST say that a session switched into a worktree under `worktrees.switch` switches back before editing the meta.
+- **REQ-RULE-007** History: the core rules MUST forbid rewriting history in any repo, the meta included, without the user's consent, and MUST let a project's or user's own rules allow more. Verified by review: the core rules' Git section.
 
 ## Development mode (DEV)
 

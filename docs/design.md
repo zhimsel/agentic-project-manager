@@ -269,7 +269,8 @@ Kept under 5,000 bytes, since every session pays for them:
 - Where a rule goes: always-apply in `AGENTS.md`, one domain's procedure in a skill or overlay, shared reference in `reference/`.
 - Git lock: `.gitlock` pauses local git operations from other sessions in a checkout. Used when doing git rebases, fast forwards, etc, to avoid two sessions clobbering each other.
   Others wait with a background watcher; people lock too; a stale lock is the user's to remove.
-- Never rewrite history in a code repo unless asked; correct with `fixup!`/`amend!` commits.
+- Never rewrite history in any repo, the meta included, without the user's consent; correct with `fixup!`/`amend!` commits.
+  How much rewriting is fine differs by project and by person, so the core rule is the safe default, and a project's `AGENTS.md` or a user's own instructions loosen it.
 - Pull before a checkpoint, so two people's checkpoints of one subproject don't conflict. **[multi-user]**
 
 Attribution isn't a core rule: each committer's own git config and tool settings decide it. **[multi-user]**
