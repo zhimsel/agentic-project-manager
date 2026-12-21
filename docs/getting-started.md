@@ -7,7 +7,7 @@ To convert a project that already keeps its own status or decision files, see [A
 
 - Claude Code (pull requests to support other tools are welcome: see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - `git`.
-- Python 3.9 or newer, standard library only, as `python3` on the `PATH`.
+- Python 3.9 or newer, standard library only, as `python3` or `python` on the `PATH`.
 - Linux or macOS. Windows isn't supported.
 
 ## Install

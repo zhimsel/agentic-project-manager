@@ -1,8 +1,22 @@
-#!/usr/bin/env python3
-"""pm: checks and setup for a pm project's meta files.
+#!/bin/sh
+''''true
+# Run directly, sh runs these lines and hands the file to the first Python 3.9+ on
+# the PATH, as scripts/python does for the hooks; Python reads them as a string.
+# Not through scripts/python: a symlink to pm (to put it on the PATH) hides its
+# directory, and finding it would take readlink (REQ-PLAT-001).
+for py in python3 python; do
+    if command -v "$py" >/dev/null 2>&1 &&
+        "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
+        exec "$py" "$0" "$@"
+    fi
+done
+echo "pm: needs Python 3.9 or newer on the PATH, as python3 or python" >&2
+exit 127
+'''
 
-Python 3.9+ standard library and git only (AGENTS.md, "Principles").
-"""
+# pm: checks and setup for a pm project's meta files.
+#
+# Python 3.9+ standard library and git only (AGENTS.md, "Principles").
 
 import argparse
 import datetime
@@ -1077,7 +1091,7 @@ def cmd_context(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="pm", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="pm", description="pm: checks and setup for a pm project's meta files.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("check", help="check the project files (read-only)")

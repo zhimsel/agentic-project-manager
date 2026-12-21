@@ -1,8 +1,13 @@
 """Tests for the skills, rules and templates as text: structure, references, tool-neutral wording."""
 
 import ast
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -110,6 +115,76 @@ class CodeTest(unittest.TestCase):
             with self.subTest(file=str(f.relative_to(REPO))):
                 self.assertNotRegex(f.read_text(encoding="utf-8"),
                                     r"user\.(name|email)|GIT_(AUTHOR|COMMITTER)_|Co-Authored-By|Signed-off-by")
+
+
+class PythonDetectionTest(unittest.TestCase):
+    """scripts/python and scripts/pm run directly, with only fake Pythons on the PATH."""
+
+    WHICH = "import os; print(os.environ['PM_TEST_PY'])"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.bin = Path(tmp.name)
+
+    def fake(self, name, version_ok=True):
+        # A wrapper around this Python that says which name ran it, or an older one that fails.
+        body = f'PM_TEST_PY={name} exec "{sys.executable}" "$@"' if version_ok else "exit 1"
+        f = self.bin / name
+        f.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+        f.chmod(0o755)
+
+    def run_with_path(self, *cmd):
+        return subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "PATH": str(self.bin)})
+
+    def launcher(self, *args):
+        return self.run_with_path(shutil.which("sh"), str(REPO / "scripts" / "python"), *args)
+
+    # REQ-PLAT-011
+    def test_prefers_python3(self):
+        self.fake("python3")
+        self.fake("python")
+        self.assertEqual(self.launcher("-c", self.WHICH).stdout, "python3\n")
+
+    # REQ-PLAT-011
+    def test_falls_back_to_python(self):
+        self.fake("python")
+        self.assertEqual(self.launcher("-c", self.WHICH).stdout, "python\n")
+
+    # REQ-PLAT-011
+    def test_skips_old_python3(self):
+        self.fake("python3", version_ok=False)
+        self.fake("python")
+        self.assertEqual(self.launcher("-c", self.WHICH).stdout, "python\n")
+
+    # REQ-PLAT-011
+    def test_no_python(self):
+        self.fake("python3", version_ok=False)
+        for result in (self.launcher("-c", "pass"), self.run_with_path(str(REPO / "scripts" / "pm"), "--help")):
+            with self.subTest(cmd=result.args[-2]):
+                self.assertEqual(result.returncode, 127)
+                self.assertIn("needs Python 3.9 or newer", result.stderr)
+
+    # REQ-PLAT-011
+    def test_pm_run_directly(self):
+        self.fake("python3", version_ok=False)
+        self.fake("python")
+        link = self.bin / "pm"
+        link.symlink_to(REPO / "scripts" / "pm")
+        for pm in (REPO / "scripts" / "pm", link):
+            with self.subTest(pm=str(pm)):
+                result = self.run_with_path(str(pm), "--help")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("usage: pm", result.stdout)
+
+    # REQ-PLAT-011
+    def test_hooks_use_launcher(self):
+        hooks = json.loads((REPO / "adapters" / "claude-code" / "hooks.json").read_text(encoding="utf-8"))
+        commands = [h["command"] for groups in hooks["hooks"].values() for g in groups for h in g["hooks"]]
+        self.assertTrue(commands)
+        for c in commands:
+            with self.subTest(command=c):
+                self.assertTrue(c.startswith('sh "${CLAUDE_PLUGIN_ROOT}/scripts/python" '))
 
 
 if __name__ == "__main__":

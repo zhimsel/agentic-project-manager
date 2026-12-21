@@ -33,7 +33,7 @@ See the [Getting Started](./docs/getting-started.md) guide.
 Requirements/compatibility:
 
 - A reasonably-modern version of `git`
-- Python 3.9+ (as `python3` in `$PATH`)
+- Python 3.9+ (as `python3` or `python` in `$PATH`)
 - Linux (distro-agnostic)
 - macOS (any reasonably-modern version)
 

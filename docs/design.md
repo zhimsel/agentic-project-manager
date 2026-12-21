@@ -167,6 +167,7 @@ skills/<name>/SKILL.md     tool-neutral (Agent Skills format)
 rules/core.md              always-apply rules, injected at session start
 templates/                 project skeleton and workstream README
 scripts/pm                 the CLI: init, check, context, sync, ...
+scripts/python             runs the hooks with the first Python 3.9+ on the PATH
 adapters/claude-code/
   glossary.md              generic terms mapped to this tool's names
   hooks.json
@@ -188,6 +189,9 @@ Priorities: compatibility first, maintainability second, capability third.
 So it avoids tools that most users won't already have, and keeps config in a format `git` already reads (git-config) rather than something like TOML.
 
 Language: Python 3.9+, standard library only, reading config through `git config`.
+Some systems have only `python`, or an older `python3` ahead of a newer `python`, so neither name is assumed: the hooks run through `scripts/python`, and `scripts/pm` opens with a few lines that are both shell and Python, doing the same search when it's run directly.
+Each uses the first of `python3` and `python` on the PATH that is 3.9 or newer, in shell builtins only.
+`scripts/pm` doesn't call `scripts/python`: through a symlink (a bare `pm` on the PATH) it can't find its own directory without `readlink`.
 It's present wherever `git` came from Apple's command-line tools and on mainstream Linux, and the `--facts` checks (joins across READMEs, repos and decisions) are far easier to maintain and test than in bash and awk.
 Windows isn't supported; bash with POSIX tools would have been the choice if it were.
 
