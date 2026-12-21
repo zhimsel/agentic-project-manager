@@ -11,9 +11,11 @@ Notes written in a PR follow "Notes in a PR" there: no version header, no links 
 
 ## Who reads the notes
 
-- People, on the GitHub release: one entry at a time, so each entry repeats its own link definitions.
+Two distinct entities consume the release notes, in slightly different ways:
+
+- Humans, on the GitHub release: one entry at a time, so each entry repeats its own link definitions.
   They skim: short bullets, one- or two-line notices, and the PR or commit when they want more.
-- `/pm:upgrade` (`skills/upgrade/SKILL.md`), running in someone else's project: it reads the entries between the version the project records and the installed one, and plans that project's changes from them alone.
+- `/pm:upgrade` (`skills/upgrade/SKILL.md`), running in a project: it reads the entries between the version the project records and the installed one, and plans that project's changes from them alone.
   It knows nothing of this repo's PRs, design discussions or commits: an installed plugin has no git history, only the files of its version.
   An instruction that lives only in a PR description, a commit or `docs/design.md` never reaches a project.
 
@@ -66,7 +68,8 @@ Never move or delete one: a project may skip several releases, and reads them al
 
 ## What to leave out
 
-- Changes no user or project sees: tests, CI, refactors, the repo's own docs and tooling (their PRs carry `skip-changelog` or `maintenance`).
+- Changes no user or project sees: tests, CI, the repo's own docs and tooling (their PRs often carry `skip-changelog` or `maintenance`).
+  Refactors stay in, in case one brings a bug with it.
 - Design reasons and history: link the PR for those, but never make a bullet depend on it.
 - Development-mode notes: dev mode loads the working tree, and its users migrate by hand.
 - Employer or internal names (the repo is public).
@@ -84,4 +87,4 @@ Never move or delete one: a project may skip several releases, and reads them al
 ## One-off: 0.2.0
 
 The first release with `/pm:upgrade`: its notice tells every project to run `/pm:upgrade` (projects with no `plugin.version` count as 0.1, so all of them see a blocking gap) and says what that run does.
-Remove this section once 0.2.0 is out.
+Remove this section in the 0.2.0 release PR.
