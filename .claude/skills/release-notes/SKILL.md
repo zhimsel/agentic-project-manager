@@ -101,8 +101,3 @@ This skill learns from every release:
 - In each release PR, once the releaser has reviewed the notes, compare the draft with what they changed and any feedback they gave.
 - Update this skill to match, in the same PR, so the next release starts from what this one taught.
 - Do the same when notes written in a PR get reworked at release time.
-
-## One-off: 0.2.0
-
-The first release with `/pm:upgrade`: its notice tells every project to run `/pm:upgrade` (projects with no `plugin.version` count as 0.1, so all of them see a blocking gap) and says what that run does.
-Remove this section in the 0.2.0 release PR.
