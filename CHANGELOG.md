@@ -10,3 +10,9 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 
 [Unreleased]: https://github.com/zhimsel/agentic-project-manager/compare/latest...HEAD
 [_UNRELEASED CHANGES_][Unreleased]
+
+## [0.1.0]
+
+Initial (beta) release.
+
+[0.1.0]: https://github.com/zhimsel/agentic-project-manager/releases/tag/v0.1.0
