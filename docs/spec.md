@@ -6,7 +6,12 @@ The design requirements every change to this plugin must meet.
 ## Conventions
 
 - Each requirement is one line: `- **REQ-<AREA>-<NNN>** <short name>: <statement>`.
-- Statements follow [EARS](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax) templates (always: "`pm` MUST ..."; event: "When ..., ..."; state: "While ..., ..."; option: "Where ..., ..."; unwanted: "If ..., then ...") with [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) keywords: MUST, MUST NOT, SHOULD, MAY.
+- Statements follow [EARS](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax) templates, with [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) keywords (MUST, MUST NOT, SHOULD, MAY):
+    - always: "`pm` MUST ...";
+    - event: "When ..., ...";
+    - state: "While ..., ...";
+    - option: "Where ..., ...";
+    - unwanted: "If ..., then ...".
 - IDs are permanent: never renumber or reuse one.
   A requirement that no longer applies stays, marked `(withdrawn: <reason>)` after its name, so old references still resolve.
   A new requirement takes the next free number in its area.

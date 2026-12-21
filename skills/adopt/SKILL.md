@@ -48,7 +48,11 @@ Record the answers in the plan's `## Answers`; conversion step (3) writes the re
 
 Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `## Steps`:
 
-- **Rules:** the instructions file's project rules become `AGENTS.md`; add a tool-specific instructions file that imports it only if a fresh session shows the tool doesn't load `AGENTS.md` (current versions do); drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`; one domain's procedure goes to that skill's overlay or a subproject README; machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
+- **Rules:**
+    - The instructions file's project rules become `AGENTS.md`; add a tool-specific instructions file that imports it only if a fresh session shows the tool doesn't load `AGENTS.md` (current versions do).
+    - Drop rules that `${CLAUDE_PLUGIN_ROOT}/rules/core.md` already covers, but only where it says the same thing: keep the parts it doesn't (scope, examples, who does what) in `AGENTS.md`, and list each dropped rule in its own words under `## Dropped`.
+    - One domain's procedure goes to that skill's overlay or a subproject README.
+    - Machine or personal preferences go to the user's own instructions (propose the text; don't edit them).
 - **Conflicts:** an old rule that contradicts the core rules or this skill (rather than repeating or extending them) goes under `## Conflicts`, with both texts and a recommendation: keep the project's (in `AGENTS.md` or an overlay, which win over the core rules), take pm's, or merge them; the user decides them at the go-ahead.
 - **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `project`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
   Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
@@ -72,7 +76,17 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
   The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
 - **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.
 
-Steps, one commit each, in this order unless the project needs another: (1) the old state committed as is, if anything is uncommitted (ask whose changes they are; `git init` first if `<dir>` isn't a repo), then a local tag on it, `pm-pre-adopt` (or the next free `pm-pre-adopt-<n>`), never pushed: the rollback point; (2) the plan, moved from the draft into `<dir>/.pm/adopt-plan.md` (delete the draft); (3) `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds; (4) rules; (5) the plugin enabled and a fresh session shown to load its skills (a throwaway non-interactive test session, on a cheap model at low effort, with its skill tool allowed, or it can't list them), then skills, overlays, hooks and check scripts; (6) decisions; (7) subprojects, dashboard and TODO, together; (8) reference, memory and external docs; (9) delete the plan.
+Steps, one commit each, in this order unless the project needs another:
+
+1. The old state committed as is, if anything is uncommitted (ask whose changes they are; `git init` first if `<dir>` isn't a repo), then a local tag on it, `pm-pre-adopt` (or the next free `pm-pre-adopt-<n>`), never pushed: the rollback point.
+2. The plan, moved from the draft into `<dir>/.pm/adopt-plan.md` (delete the draft).
+3. `pm init <dir> --keep-existing` with the answers, plus repos and check levels in `pm.conf`, then `pm check --facts` and levels for what it finds.
+4. Rules.
+5. The plugin enabled and a fresh session shown to load its skills (a throwaway non-interactive test session, on a cheap model at low effort, with its skill tool allowed, or it can't list them), then skills, overlays, hooks and check scripts.
+6. Decisions.
+7. Subprojects, dashboard and TODO, together.
+8. Reference, memory and external docs.
+9. Delete the plan.
 
 ## 5. Go-ahead
 

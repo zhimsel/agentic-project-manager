@@ -132,9 +132,20 @@ Clone paths are per machine and always full (`repo.<name>.path` in `pm.local.con
 Worktrees aren't configured at all: `pm` asks `git worktree list` where a branch is checked out, which is always current, so nothing can go stale.
 Where clones and worktrees usually live is prose (`AGENTS.md` or the user's own instructions) that helps a session find a clone; once found and used, its path is recorded.
 It replaces prose "Branches:" lines and a central repos inventory, and lives where the subproject's session already reads.
-Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags, for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject; a `meta.mode` that doesn't match where the meta lives (a branch of a repo in `pm.conf`, or its own repo); and, as info, branches in the repos that no subproject claims.
+Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags:
+
+- for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` subproject;
+- a `meta.mode` that doesn't match where the meta lives (a branch of a repo in `pm.conf`, or its own repo);
+- as info, branches in the repos that no subproject claims.
+
 A repo with no clone on this machine is skipped, reported as info.
-It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks): cited commit hashes resolve in some repo, "until"/"by" dates aren't past, nothing waits on a `done` subproject, and `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
+It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks):
+
+- cited commit hashes resolve in some repo;
+- "until"/"by" dates aren't past;
+- nothing waits on a `done` subproject;
+- `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
+
 An `open` branch that exists only on the remote (work from another machine) is reported as info, not as a `worktrees` issue.
 `pm dirty` adds `open` branches with uncommitted changes or unpushed commits.
 
