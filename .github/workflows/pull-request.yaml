@@ -1,6 +1,9 @@
 name: Pull Request CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     types:
       - opened
@@ -14,7 +17,7 @@ permissions:
 # One run per PR (or branch): a new push cancels the PR's stale run; main's runs finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   python:
