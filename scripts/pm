@@ -307,7 +307,10 @@ def current_text(root, config, readmes):
     directory, and each README's Status and Depends lines, handoff notes and open tasks.
     Done tasks and decisions are history, so they're left out."""
     out = []
-    files = [root / "STATUS.md", *sorted(reference_dir(root, config).rglob("*.md"))]
+    # Through git, not a directory walk: ignored files (raw dumps) can be huge and aren't
+    # the project's text.
+    ref = reference_dir(root, config)
+    files = [root / "STATUS.md", *(f for f in markdown_files(root) if ref in f.parents)]
     for f in files:
         out += [(f, n, l) for n, l in enumerate(read_lines(f), 1)]
     for f, lines in readmes.items():

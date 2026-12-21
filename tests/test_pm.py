@@ -865,6 +865,13 @@ class FactsTest(ProjectTest):
         self.assertFact("pastDates", "inventory/hosts.md:3: past date")
 
     # REQ-FACT-001
+    def test_reference_dir_skips_ignored_files(self):
+        self.write("pm.conf", (self.root / "pm.conf").read_text().replace("[meta]\n", "[meta]\n\treference = inventory\n"))
+        self.write(".gitignore", "inventory/raw/\n")
+        self.write("inventory/raw/dump.md", "Lease runs until 2020-01-01.\n")
+        self.assertNotIn("[pastDates]", self.facts().stdout)
+
+    # REQ-FACT-001
     def test_history_is_not_current(self):
         self.write("DECISIONS.md", "# Decisions\n\n## Index\n\n## Decisions\n\nRan until 2020-01-01, then `deadbee`.\n")
         self.edit("projects/alpha/README.md", "## Tasks\n", "## Tasks\n\n- [x] Done by 2020-01-01 in `deadbee`.\n")

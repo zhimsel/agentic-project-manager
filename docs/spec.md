@@ -71,7 +71,7 @@ What `pm check` enforces on a project's files, without changing them or contacti
 
 What `pm check --facts` checks against the repos' clones and remotes: claims in the project's current text, and its `open` branches.
 
-- **REQ-FACT-001** What counts as current: `pm` MUST treat as current `STATUS.md`, the reference directory (`meta.reference`, default `reference/`), and each README's Status and Depends lines, handoff notes and open tasks; it MUST NOT check done tasks and decisions as current.
+- **REQ-FACT-001** What counts as current: `pm` MUST treat as current `STATUS.md`, the reference directory's files that git doesn't ignore (`meta.reference`, default `reference/`), and each README's Status and Depends lines, handoff notes and open tasks; it MUST NOT check done tasks and decisions as current.
 - **REQ-FACT-002** No clone: if a repo has no clone on this machine, then `pm` MUST skip it and say so as info.
 - **REQ-FACT-003** Branch and worktree: an `open` Branches row's branch MUST exist in the repo's clone, checked out in the clone or one of its worktrees (as `git worktree list` reports them).
 - **REQ-FACT-004** Remote-only branch: if an `open` row's branch exists only on the remote, then `pm` MUST report it as info rather than as a missing worktree.
