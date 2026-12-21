@@ -787,7 +787,7 @@ class FactsTest(ProjectTest):
         self.commit()
         self.assertFact("metaMode", "no repo with a clone on this machine shares")
 
-    # REQ-FACT-013
+    # REQ-FACT-013 REQ-FACT-008
     def test_meta_as_a_branch_of_a_repo(self):
         self.code_git("fetch", "-q", str(self.root), "HEAD:meta")
         meta = self.root.parent / "code.meta"
@@ -799,6 +799,8 @@ class FactsTest(ProjectTest):
         self.commit()
         result = self.facts()
         self.assertNotIn("[metaMode]", result.stdout)
+        # REQ-FACT-008: the meta's own branch isn't unclaimed work.
+        self.assertNotIn("branch meta isn't", result.stdout)
 
     # REQ-FACT-009
     def test_hashes(self):

@@ -362,16 +362,20 @@ def check_facts(root, report, repos, readmes, statuses):
             if behind > report.max("behindBase"):
                 report("behindBase", f"{where}: {behind} commits behind {base} (max {report.max('behindBase')})")
 
+    home, mode = repos.meta_home(), meta_mode(report.config)
+    # The meta's own branch holds the project files, not work a subproject should claim.
+    meta_branch = git("branch", "--show-current", cwd=root, check=False).stdout.strip() if mode == "branch" else None
     for repo in repos.names:
         clone = repos.clone(repo)
         if clone is None:
             continue
         heads = git("for-each-ref", "--format=%(refname:short)", "refs/heads", cwd=clone, check=False).stdout.split()
         for branch in heads:
+            if repo == home and branch == meta_branch:
+                continue
             if branch != repos.default_branch(repo) and branch not in claimed.get(repo, ()):
                 report("unclaimed", f"{repo}: branch {branch} isn't in any subproject's Branches table")
 
-    home, mode = repos.meta_home(), meta_mode(report.config)
     if mode == "branch" and home is None:
         report("metaMode", f"meta.mode is branch, but no repo with a clone on this machine shares the meta's git "
                f"repository (is its repo.<name>.path in {LOCAL_CONFIG}?)")
