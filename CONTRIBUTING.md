@@ -62,6 +62,7 @@ Also:
 - Write each bullet in the imperative, so it reads without context.
 - Keep each bullet about as long as a commit subject.
   Extra info (reasons, explanation) goes on italic sub-bullets, kept to a minimum: readers can open the PR or commit for more.
+- Prefix a breaking change's bullet with `**Breaking:**`; a notice at the top is for one that needs more explaining.
 - Detail only `/pm:upgrade` needs goes in a notice at the top, a collapsed `<details>` block at the bottom of the entry, or an upgrade doc (below).
 
 Projects update themselves against releases of this plugin with `/pm:upgrade`, which works out what a project can/must change from these notes alone.

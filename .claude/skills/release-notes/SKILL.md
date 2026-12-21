@@ -35,8 +35,10 @@ The `breaking-change` label marks those PRs; check the unlabeled ones too, since
 
 ## Project requires immediate upgrade (breaking changes, major release)
 
-Keep it short for people and complete for the upgrade skill: a notice at the top that shows one or two lines and folds the rest into `<details>`, a `<details>` block at the bottom of the entry, or an upgrade doc (below).
-One item per change, each with:
+A breaking change that fits in one line is a regular bullet, prefixed `**Breaking:**`.
+A notice at the top is for one that needs more explaining: it shows one or two lines and folds the rest into `<details>`.
+Detail only the upgrade skill needs can also go in a `<details>` block at the bottom of the entry, or an upgrade doc (below).
+Between them, each breaking change gives as much of this as applies:
 
 - the old and new form, literally and in backticks: paths, file names, `pm.conf` keys, `/pm:<skill>` names, headings, so the upgrade skill can search for them;
 - where the old form may appear in a project: `pm.conf`, `AGENTS.md`, `.pm/overlays/<skill>.md` (an overlay for a renamed skill is skipped without a word), `.pm/templates/`, the project's own skills and scripts, `.gitignore`, other repos and external docs that point into the project meta;
@@ -72,7 +74,7 @@ Never move or delete one: a project may skip several releases, and reads them al
 ## Check the entry
 
 1. Read only the new entry, as the upgrade skill would, with no other context: could it plan every required change in an unfamiliar project from it?
-2. Every old name and new name is exact and in backticks; every required change sits in a notice, a `<details>` block or the upgrade doc, not only in a bullet; a doc that exists is linked from the entry.
+2. Every old name and new name is exact and in backticks; every breaking change has a `**Breaking:**` bullet or a notice, and anything longer than a line sits in a notice, a `<details>` block or the upgrade doc; a doc that exists is linked from the entry.
 3. Common Changelog categories (`### Changed`, `### Added`, `### Removed`, `### Fixed`); bullets about as long as a commit subject, extra info on italic sub-bullets and kept to a minimum; visible notice text one or two lines.
 4. The bump matches the content: nothing in a patch needs project action; every required change is in a major (0.x: minor).
 5. For a release with required changes, try it: in a scratch project made by the previous release's `pm init` (a worktree at its tag), apply the change it describes, then run `/pm:upgrade` with this checkout as the plugin and compare its plan with what the release needs.
