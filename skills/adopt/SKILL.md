@@ -26,6 +26,7 @@ Before writing any file, ask the user where adopt's working files (the draft pla
 - or another directory they name, outside git's reach or excluded the same way.
 
 Record the answer in the plan's "Working directory".
+Delegated sessions (survey reading, audits) write their reports there too, never to a session's scratch or temporary directory: those can vanish mid-run, and a later session resumes from these files.
 Resuming: look for the draft in the default directory; if it isn't there, ask whether it's somewhere else before surveying again.
 
 ## 2. Resume or survey
