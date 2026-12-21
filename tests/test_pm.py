@@ -974,6 +974,42 @@ class LockTest(ProjectTest):
         self.assertIn("never remove another's lock", result.stderr)
         self.assertEqual((self.root / ".gitlock").read_text(), "s1\n")
 
+    def status(self, cwd=None):
+        return subprocess.run(GIT + ["status", "--porcelain"], cwd=cwd or self.root,
+                              capture_output=True, text=True, check=True).stdout
+
+    # REQ-LOCK-005
+    def test_lock_excluded(self):
+        exclude = self.root / ".git" / "info" / "exclude"
+        exclude.write_text("# no newline at the end", encoding="utf-8")
+        self.lock("lock", "s1")
+        self.lock("unlock", "s1")
+        self.lock("lock", "s1")
+        self.assertEqual(exclude.read_text().splitlines(), ["# no newline at the end", ".gitlock"])
+        self.assertEqual(self.status(), "")
+
+    # REQ-LOCK-005
+    def test_lock_excluded_from_worktree(self):
+        worktree = self.root.parent / "worktree"
+        subprocess.run(GIT + ["worktree", "add", "-q", "-b", "side", str(worktree)], cwd=self.root, check=True)
+        env = {**os.environ, "PM_SESSION": "s1"}
+        result = subprocess.run([sys.executable, str(PM), "lock", str(worktree)], cwd=self.root,
+                                capture_output=True, text=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(".gitlock", (self.root / ".git" / "info" / "exclude").read_text().splitlines())
+        self.assertEqual(self.status(worktree), "")
+
+    # REQ-LOCK-005
+    def test_ignored_lock_not_excluded(self):
+        self.write(".gitignore", ".gitlock\n")
+        subprocess.run(GIT + ["add", ".gitignore"], cwd=self.root, check=True)
+        self.commit()
+        exclude = self.root / ".git" / "info" / "exclude"
+        before = exclude.read_text() if exclude.exists() else None
+        self.lock("lock", "s1")
+        self.assertEqual(exclude.read_text() if exclude.exists() else None, before)
+        self.assertEqual(self.status(), "")
+
 
 class DevTest(unittest.TestCase):
     """pm dev, run from a copy of the plugin laid out as each install method leaves it."""

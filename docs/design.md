@@ -204,7 +204,7 @@ Commands, all read-only unless noted:
 | `pm sync`                        | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
 | `pm init` / `pm adopt --survey`  | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
 | `pm dev`                         | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
-| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's.                                                      |
+| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's. Locking adds it to `info/exclude` if not ignored.    |
 | `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Used by the pre-compact hook and `/pm:handoff`.                       |
 | `pm push-policy`                 | Resolves a repo branch's push policy from its `pushBranch` rules (`pm.local.conf`'s first) and `push`, so sessions don't each work out glob order. |
 

@@ -1020,6 +1020,20 @@ def checkout_root(path):
     return Path(top.stdout.strip()) if top.returncode == 0 else None
 
 
+def exclude_lock(root):
+    # Code repos can't be asked to gitignore pm's files, so keep the lock out of
+    # `git status` locally: info/exclude is uncommitted and shared by every worktree.
+    if git("check-ignore", "-q", LOCK, cwd=root, check=False).returncode == 0:
+        return
+    common = root / git("rev-parse", "--git-common-dir", cwd=root).stdout.strip()
+    exclude = common / "info" / "exclude"
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    text = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
+    if text and not text.endswith("\n"):
+        text += "\n"
+    exclude.write_text(text + LOCK + "\n", encoding="utf-8")
+
+
 def cmd_lock(args):
     root = checkout_root(args.path)
     if root is None:
@@ -1031,6 +1045,7 @@ def cmd_lock(args):
         if holder and holder != me:
             print(f"pm: {lock} is held by {holder}; wait for it to go", file=sys.stderr)
             return 1
+        exclude_lock(root)
         lock.write_text(me + "\n", encoding="utf-8")
         print(f"locked {root}")
         return 0

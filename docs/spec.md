@@ -146,6 +146,7 @@ Keeping sessions from writing to a git checkout while another holder works in it
 - **REQ-LOCK-002** Session holder: `pm lock` MUST name the session as holder, from `PM_SESSION` or the agent tool's session id, and fall back to `user@host` only outside a session.
 - **REQ-LOCK-003** Write guard: while another session holds a checkout's lock, the hook MUST deny git writes there, and MUST allow reads and the holder's own writes.
 - **REQ-LOCK-004** Command parsing: the write guard MUST find git writes behind `cd`, `-C`, environment prefixes and compound commands.
+- **REQ-LOCK-005** Lock kept out of status: when `pm lock` takes a lock in a checkout whose git doesn't already ignore `.gitlock`, it MUST add `.gitlock` to the repository's shared `info/exclude` file (in `git rev-parse --git-common-dir`), and MUST NOT change any tracked file.
 
 ## Core rules and skills (RULE)
 
