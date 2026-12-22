@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Source of .claude-plugin/icon.png: rebuild it with `just icon`.
+       A square hub (the project) branches into workstreams; the teal one is done.
+       The glyph is drawn upright, then rotated 45 degrees and moved down-left to balance it in the tile. -->
+  <rect width="1024" height="1024" rx="224" fill="#1e293b"/>
+  <g transform="translate(458 566) rotate(45) scale(1.18) translate(-512 -525)">
+    <g fill="none" stroke="#e2e8f0" stroke-width="60" stroke-linecap="round">
+      <path d="M512 700 V340"/>
+      <path d="M512 700 C512 520 272 540 272 376"/>
+      <path d="M512 700 C512 520 752 540 752 376"/>
+    </g>
+    <rect x="412" y="680" width="200" height="200" rx="48" fill="#e2e8f0"/>
+    <circle cx="272" cy="300" r="68" fill="#1e293b" stroke="#e2e8f0" stroke-width="44"/>
+    <circle cx="512" cy="260" r="68" fill="#1e293b" stroke="#e2e8f0" stroke-width="44"/>
+    <circle cx="752" cy="300" r="90" fill="#2dd4bf"/>
+    <!-- Counter-rotated so the check stays upright -->
+    <path transform="rotate(-45 752 300)" d="M724 302 L744 324 L782 278" fill="none" stroke="#1e293b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
