@@ -36,7 +36,7 @@ Everyone on a project should run the same `major.minor` version.
 
 ## Concepts
 
-A **project** is one "meta" repo holding various files for tracking project state/context/metadata (mostly in Markdown), separate from the code repos the project actually works on:
+A **project** is tracked in one repo, its **project meta**, holding various files for tracking project state/context/metadata (mostly in Markdown), separate from the code repos the project actually works on:
 
 | File                           | Holds                                                                   |
 | ------------------------------ | ----------------------------------------------------------------------- |
@@ -51,15 +51,15 @@ A **project** is one "meta" repo holding various files for tracking project stat
 Sessions read these files at the start, keep them current while working, and leave a short **handoff** snapshot at the end, so the next session resumes from files rather than from memory.
 Git keeps the history; the files hold only the current state.
 
-The meta repo can be a standalone git repo (local-only or with a remote), or it can be a side-branch, with unrelated history, of an existing repo (e.g. if a single repo dominates the downstream changes).
+The project meta can be a standalone git repo (local-only or with a remote), or it can be a side-branch, with unrelated history, of an existing repo (e.g. if a single repo dominates the downstream changes).
 
 See [design.md](design.md) for more info on design specifics.
 
 ## Create a project
 
-1. Make an empty directory for the meta repo, start Claude Code in it, and run `/pm:init`.
+1. Make an empty directory for the project meta, start Claude Code in it, and run `/pm:init`.
    This directory will be where you run future sessions to continue the project.
-2. Answer its interview, one question at a time: the project's name, your handle and name, where the meta lives (its own repo, or a branch of your main code repo), the code repos it touches, external docs, and the goals.
+2. Answer its interview, one question at a time: the project's name, your handle and name, where the project meta lives (its own repo, or a branch of your main code repo), the code repos it touches, external docs, and the goals.
 3. Review the files it shows you; it commits them after your go-ahead.
 
 `/pm:init` writes each code repo into `pm.conf`, and where its clone is on this machine into `pm.local.conf`, so branch tables and `pm check --facts` know them:
@@ -81,21 +81,21 @@ See [design.md](design.md) for more info on design specifics.
 
 On another machine, sessions find the clones (your own instructions can say where they usually live) and add their paths to that machine's `pm.local.conf`.
 
-Sessions start in the meta repo, so give them access to the code repos as extra directories (`--add-dir`, or `additionalDirectories` in the project's `.claude/settings.json`).
+Sessions start in the project meta, so give them access to the code repos as extra directories (`--add-dir`, or `additionalDirectories` in the project's `.claude/settings.json`).
 
 ## Run the project: the coordinator
 
 `/pm:coordinator` is the main way to manage the project as a whole.
-Start a session in the meta repo with it, and it reads the dashboard, the recent history across the meta and the code repos, dated items and open lessons, then reports what changed, what waits on each person, and three or four suggested next steps.
+Start a session in the project meta with it, and it reads the dashboard, the recent history across the project meta and the code repos, dated items and open lessons, then reports what changed, what waits on each person, and three or four suggested next steps.
 
 The coordinator owns the cross-cutting files (`STATUS.md`'s "Next" and "Waiting on", `TODO.md`, `DECISIONS.md`): ask it to reprioritize, record a decision that spans several workstreams, or review where things stand.
 It doesn't do a workstream's work itself: it notes the work in that workstream's tasks and suggests a session for it.
-That split isn't strict the other way: workstream sessions do meta work too, keeping their own README and `STATUS.md` row current, recording cross-cutting decisions in `DECISIONS.md`, and working across workstreams when the task calls for it.
+That split isn't strict the other way: workstream sessions edit the project meta too, keeping their own README and `STATUS.md` row current, recording cross-cutting decisions in `DECISIONS.md`, and working across workstreams when the task calls for it.
 
 ## Work on a workstream
 
-Start each session in the meta repo with `/pm:workstream <name>` (workstream names can be fuzzy-matched).
-The session syncs the meta, runs the checks, reads the dashboard and the workstream's README, and reports the status, the last handoff and a proposed next step in a few lines.
+Start each session in the project meta with `/pm:workstream <name>` (workstream names can be fuzzy-matched).
+The session syncs the project meta, runs the checks, reads the dashboard and the workstream's README, and reports the status, the last handoff and a proposed next step in a few lines.
 It then waits for your go-ahead before starting anything new.
 If you already know what you want to work on next, you can have the session start work immediately with `/pm:workstream <name>: <instructions>`.
 
@@ -109,7 +109,7 @@ Compact when the next task builds on this one; clear at a milestone, then start 
 
 | Skill             | Use it to                                                                        |
 | ----------------- | -------------------------------------------------------------------------------- |
-| `/pm:refresh`     | Catch a running session up after the rules or meta changed under it.             |
+| `/pm:refresh`     | Catch a running session up after the rules or project meta changed under it.     |
 | `/pm:prune`       | Run a hygiene pass: fix what the checks flag, collapse logs back into snapshots. |
 | `/pm:self-review` | Review the project's own rules, skills and checks, and suggest improvements.     |
 | `/pm:adopt`       | Convert an existing project ([guide](adopting.md)).                              |

@@ -27,11 +27,11 @@ Unknown keys are ignored.
 
 ### `meta`
 
-| Key              | Default     | Meaning                                                                                                       |
-| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `meta.mode`      | `separate`  | `separate` (the meta is its own repo) or `branch` (an unrelated branch of a code repo); see `metaMode`.       |
-| `meta.push`      | unset       | `always` or `ask`: whether sessions may push the meta without asking. Unset, they push only when asked.       |
-| `meta.reference` | `reference` | The shared reference directory (inventories, query recipes), if it can't be called `reference/`.              |
+| Key              | Default     | Meaning                                                                                                         |
+| ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `meta.mode`      | `separate`  | `separate` (the project meta is its own repo) or `branch` (an unrelated branch of a code repo); see `metaMode`. |
+| `meta.push`      | unset       | `always` or `ask`: whether sessions may push the project meta without asking. Unset, they push only when asked. |
+| `meta.reference` | `reference` | The shared reference directory (inventories, query recipes), if it can't be called `reference/`.                |
 
 ### `repo "<name>"`
 
@@ -59,9 +59,9 @@ Where clones and worktrees usually live is prose, in `AGENTS.md` or your own ins
 
 ### `features`
 
-| Key                     | Default | Meaning                                                                                                                                                                           |
-| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `features.externalDocs` | `false` | The project keeps docs outside the meta (a notes vault, a wiki) that the coordinator keeps current; where they live and how they're edited goes in `.pm/overlays/coordinator.md`. |
+| Key                     | Default | Meaning                                                                                                                                                                                   |
+| ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `features.externalDocs` | `false` | The project keeps docs outside the project meta (a notes vault, a wiki) that the coordinator keeps current; where they live and how they're edited goes in `.pm/overlays/coordinator.md`. |
 
 `meta.push`, `repo.<name>.push`, `repo.<name>.pushBranch` and `features.externalDocs` are read by the sessions following the skills, not enforced by code.
 A glob's `*` matches `/` too, so `feature/*` covers `feature/a/b`; a machine's own rule for a pattern (in `pm.local.conf`) beats the shared one for the same pattern.
@@ -112,7 +112,7 @@ Some also take a `max`.
 | `hashes`       | error         | A commit hash (7–12 or 40 hex characters) in current text that no repo has.                     |
 | `pastDates`    | error         | An "until", "by" or "due" date in current text that has passed.                                 |
 | `waitsOnDone`  | error         | Current text waiting on a workstream that's `done`.                                             |
-| `metaMode`     | error         | A `meta.mode` that doesn't match whether the meta is a branch of a repo in `pm.conf`.           |
+| `metaMode`     | error         | A `meta.mode` that doesn't match whether the project meta is a branch of a repo in `pm.conf`.   |
 
 "Current text" is the part of the files that claims to be current: `STATUS.md`, the reference directory, each README's status and depends lines, handoff note and open tasks.
 
@@ -120,18 +120,18 @@ Some also take a `max`.
 
 Skills run `${CLAUDE_PLUGIN_ROOT}/scripts/pm`; every command takes an optional project path (default `.`) and exits 2 outside a pm project.
 
-| Command                          | Does                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `pm check [--facts]`             | The checks above. Exit 1 on errors.                                                               |
-| `pm init`                        | Create the project skeleton (writes; no commit). `/pm:init` runs it.                              |
-| `pm adopt --survey` / `--plan`   | Survey an existing project, or print the adopt draft's default path (read-only).                  |
-| `pm context [--adapter <name>]`  | What the session-start hook injects: core rules and this session's state.                         |
-| `pm sync`                        | Fetch the meta and fast-forward it when it's behind and clean (writes).                           |
-| `pm dirty`                       | Unrecorded work: uncommitted or unpushed meta, unpushed workstream branches. Exit 1 if any.       |
-| `pm push-policy <repo> <branch>` | Whether sessions may push that branch (`ask`, `always` or `never`), and the rule that decided it. |
-| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.           |
-| `pm dev [--record yes\|no]`      | Whether the plugin runs from a writable checkout (development mode).                              |
-| `pm version [--record]`          | Recorded and installed plugin versions, and the gap; `--record` records the installed (writes).   |
+| Command                          | Does                                                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pm check [--facts]`             | The checks above. Exit 1 on errors.                                                                 |
+| `pm init`                        | Create the project skeleton (writes; no commit). `/pm:init` runs it.                                |
+| `pm adopt --survey` / `--plan`   | Survey an existing project, or print the adopt draft's default path (read-only).                    |
+| `pm context [--adapter <name>]`  | What the session-start hook injects: core rules and this session's state.                           |
+| `pm sync`                        | Fetch the project meta and fast-forward it when it's behind and clean (writes).                     |
+| `pm dirty`                       | Unrecorded work: uncommitted or unpushed project meta, unpushed workstream branches. Exit 1 if any. |
+| `pm push-policy <repo> <branch>` | Whether sessions may push that branch (`ask`, `always` or `never`), and the rule that decided it.   |
+| `pm lock` / `pm unlock`          | Take or release a checkout's `.gitlock`, which pauses other sessions' git writes there.             |
+| `pm dev [--record yes\|no]`      | Whether the plugin runs from a writable checkout (development mode).                                |
+| `pm version [--record]`          | Recorded and installed plugin versions, and the gap; `--record` records the installed (writes).     |
 
 ## Files outside the project
 

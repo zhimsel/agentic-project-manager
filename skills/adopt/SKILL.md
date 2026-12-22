@@ -6,7 +6,7 @@ description: Convert an existing project (its own status, decision, notes or rul
 # adopt
 
 Converts an existing project into a pm project (the layout `pm init` creates).
-The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below); `<dir>` is the project's meta directory.
+The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below); `<dir>` is the project meta's directory.
 
 **Read-only until approved.** Before the go-ahead, nothing in `<dir>` changes except the working directory the user chose (1. Working directory): the draft plan and backups.
 Never write, stage or commit anything else in `<dir>` (the old state, the approved plan, any step) without the user's explicit OK; one OK covers the steps it names, not later ones.
@@ -56,22 +56,22 @@ Fill the plan's `## Mapping` (one row per existing artifact), `## Dropped` and `
 - **Conflicts:** an old rule that contradicts the core rules or this skill (rather than repeating or extending them) goes under `## Conflicts`, with both texts and a recommendation: keep the project's (in `AGENTS.md` or an overlay, which win over the core rules), take pm's, or merge them; the user decides them at the go-ahead.
 - **Skills:** for a project skill doing a pm skill's job (by name or by job: a per-workstream session skill is `workstream`, a review of the system itself is `self-review`), diff it against the pm skill; its project-specific parts become `.pm/overlays/<skill>.md`, the rest is dropped with the skill.
   Domain skills stay; the plugin-root variable isn't set in them, so point one at the matching pm skill rather than at `pm` itself.
-  Rewrite every invocation of an old skill in the meta (`/<old name>`) to the pm skill that replaces it.
+  Rewrite every invocation of an old skill in the project meta (`/<old name>`) to the pm skill that replaces it.
   Skill changelogs are dropped (git keeps them); a review skill's last run date goes to `.pm/self-review-log.md`.
 - **Checks and hooks:** a check script gives way to `pm check`; map each of its checks by name to the `pm check` check that covers it, or list it under `## Dropped`, and keep the script for those, or record a lesson upstream (core rules, "Skills improve themselves").
   Hooks that duplicate the plugin's (session start, pre-compact, git lock) are removed.
-- **Decisions:** numbered entries become named ones (`### <short name>`, with `**Last changed:** <date>` on the line under it) with a matching index; every citation of a number in the meta becomes the name; if the project still uses other IDs (steps, review items), set `check.bareIds.pattern` in `pm.conf` so none is cited alone.
+- **Decisions:** numbered entries become named ones (`### <short name>`, with `**Last changed:** <date>` on the line under it) with a matching index; every citation of a number in the project meta becomes the name; if the project still uses other IDs (steps, review items), set `check.bareIds.pattern` in `pm.conf` so none is cited alone.
   Citations in code repos (comments, docs) are listed for the user; change them only with their OK, on a branch.
   Notes found to contradict a decision (while renaming citations or folding) aren't fixed in the conversion: list them under the plan's `## For a prune`, for a `/pm:prune` pass afterwards.
   A superseded decision is folded into the one that replaced it.
-  For each fold, find out whether the superseding decision is built yet, in the repos or the live system, not only in the meta's prose; if it isn't, the folded entry says so (the old state still runs, the new one is the target).
+  For each fold, find out whether the superseding decision is built yet, in the repos or the live system, not only in the project meta's prose; if it isn't, the folded entry says so (the old state still runs, the new one is the target).
   Keep each statement's tense when merging: a target stays a target; check claims of current state against the repos.
 - **Workstreams:** each workstream becomes `workstreams/<name>/README.md` with the template's sections; running logs become a handoff snapshot, after moving lasting facts into Decisions, Tasks or topic files; prose branch lists become `## Branches` tables (check them against `git worktree list` and the remotes).
   A local workstream template becomes `.pm/templates/workstream/README.md`.
 - **Dashboard and TODO:** `STATUS.md` in the template's shape, "Waiting on" lines as `- <workstream>: <handle>: <what>`, one ask per line.
   A README's `**Waiting on <someone>:**` line becomes `**Waiting on:**`; READMEs and `STATUS.md` change in one commit, since the `waitingOn` check compares them.
-- **Reference:** shared reference moves to `reference/` only if nothing outside the meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
-- **Memory:** promoted into the meta, then deleted once the conversion lands.
+- **Reference:** shared reference moves to `reference/` only if nothing outside the project meta links into it; otherwise it stays, listed in `AGENTS.md`'s "Where to look".
+- **Memory:** promoted into the project meta, then deleted once the conversion lands.
 - **Checks still failing:** set to `level = info` in `pm.conf` for now, each with a task to tighten it later (gradual adoption).
   The survey leaves out the `--facts` checks (they need the repos in `pm.conf`): settle their levels after step 3.
 - **The plugin itself:** enabled for the project on every machine and for every person that works on it (the tool's plugin settings), before any old skill goes.

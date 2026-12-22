@@ -17,7 +17,7 @@ Contributions that make the design more configurable or more generally applicabl
 ## How it works
 
 Agent sessions are short-lived and forget everything between runs; however, large projects can last days/weeks/months and may span across multiple repos, branches and workstations.
-This plugin bridges that gap by keeping the project's state in a separate "meta" repo of plain Markdown files: a dashboard of every workstream and what waits on whom, the decisions made and why, and a short handoff note per workstream that says where it stands.
+This plugin bridges that gap by keeping the project's state in a separate repo of plain Markdown files, the project meta: a dashboard of every workstream and what waits on whom, the decisions made and why, and a short handoff note per workstream that says where it stands.
 Each session reads only what it needs from those files (using less context), keeps them current as it works, and leaves a fresh snapshot when it stops; git holds the history, so the files stay small enough to read every time.
 
 You drive it through a handful of skills and tools:

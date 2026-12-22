@@ -22,16 +22,16 @@ What held up there, and is kept:
 
 ## Concepts
 
-| Term          | Meaning                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project       | One meta repo (or meta branch) holding the files below, plus the code repos it touches.                                                           |
-| Workstream    | One stream of work with its own README: goal, scope, decisions, tasks, branches, handoff.                                                         |
-| Dashboard     | `STATUS.md`: one row per workstream, what's next, and what waits on each person.                                                                  |
-| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the workstream's README.                                         |
-| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                      |
-| Handoff       | The ~10-line snapshot in a workstream README that the next session starts from.                                                                   |
-| Coordinator   | A session's mode that works on the meta itself (cross-workstream status, priorities, reviews) rather than one workstream. Not a person or a role. |
-| Lessons inbox | `.pm/lessons.md` in the meta repo: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                                |
+| Term          | Meaning                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project       | The project meta, one repo (or branch) holding the files below, plus the code repos it touches.                                                           |
+| Workstream    | One stream of work with its own README: goal, scope, decisions, tasks, branches, handoff.                                                                 |
+| Dashboard     | `STATUS.md`: one row per workstream, what's next, and what waits on each person.                                                                          |
+| Decision      | A choice with its reason. Cross-cutting ones go in `DECISIONS.md`, local ones in the workstream's README.                                                 |
+| Checkpoint    | Bringing the files up to date and committing them, so the session can end or compact safely.                                                              |
+| Handoff       | The ~10-line snapshot in a workstream README that the next session starts from.                                                                           |
+| Coordinator   | A session's mode that works on the project meta itself (cross-workstream status, priorities, reviews) rather than one workstream. Not a person or a role. |
+| Lessons inbox | `.pm/lessons.md` in the project meta: proposed fixes to the plugin's skills from sessions that can't edit the plugin.                                     |
 
 ## Project layout
 
@@ -64,9 +64,9 @@ The plugin's core rules aren't copied in: the adapter injects them at session st
 
 Two modes, set in `pm.conf`:
 
-- `separate` (default): the meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
+- `separate` (default): the project meta is its own, separate git repo; sessions start in it and reach the target code repos through the tool's extra-directories setting.
   Claude Code doesn't load a code repo's own `CLAUDE.md` from an extra directory unless `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set, so the `workstream` skill reads each touched repo's `AGENTS.md`/`CLAUDE.md` itself.
-- `branch`: the meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
+- `branch`: the project meta is an unrelated branch of the main code repo, checked out as a worktree beside it.
   Generally only used when one repo dominates; it costs a pointer in the code branch's `AGENTS.md` and a `.gitignore` per branch.
 
 ## Configuration
@@ -77,7 +77,7 @@ The plugin system's `userConfig` could hold these too, but only hooks and skill 
 Both files use git-config format, read with `git config -f`: every user already has `git`, so there's no parser to ship (compatible CLI tools, below).
 The `.conf` extension is common enough for editors and readers; not `.ini`, since git-config's subsections and quoting aren't INI.
 
-`pm.conf` sits at the meta root, not in `.pm/`: it's the marker that makes a directory a pm project, found by walking up from the working directory (the session-start hook, the CLI), and a visible file at the root is the simplest thing to find and to notice.
+`pm.conf` sits at the project meta root, not in `.pm/`: it's the marker that makes a directory a pm project, found by walking up from the working directory (the session-start hook, the CLI), and a visible file at the root is the simplest thing to find and to notice.
 
 ```ini
 [project]
@@ -89,7 +89,7 @@ The `.conf` extension is common enough for editors and readers; not `.ini`, sinc
 	version = 0.1              ; the plugin's major.minor this project was last brought up to (see "Following plugin releases")
 [meta]
 	mode = separate            ; separate | branch
-	push = always              ; always | ask: may sessions push meta without asking
+	push = always              ; always | ask: may sessions push the project meta without asking
 	reference = reference      ; the shared reference directory, if it can't be called reference/
 [worktrees]
 	switch = false             ; may sessions switch their directory into a code worktree (pm.local.conf may override)
@@ -137,7 +137,7 @@ It replaces prose "Branches:" lines and a central repos inventory, and lives whe
 Plain `pm check` checks the tables' shape (columns, known repos, states); `pm check --facts` fetches the repos and flags:
 
 - for `open` rows: missing branches or worktrees (on this machine), branches not on the remote, unpushed commits, branches far behind their base, and open branches of a `done` workstream;
-- a `meta.mode` that doesn't match where the meta lives (a branch of a repo in `pm.conf`, or its own repo);
+- a `meta.mode` that doesn't match where the project meta lives (a branch of a repo in `pm.conf`, or its own repo);
 - as info, branches in the repos that no workstream claims.
 
 A repo with no clone on this machine is skipped, reported as info.
@@ -203,7 +203,7 @@ Commands, all read-only unless noted:
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pm check [--facts]`            | The project-file checks; `--facts` adds the checks against repos (manifest, pointers, hashes, past dates). Exit 1 on errors.                       |
 | `pm context`                    | What the session-start hook injects: core rules, glossary, staleness warning, open lessons, who this session acts for.                             |
-| `pm sync`                       | Fetch the meta repo and report if it's behind; fast-forward when clean (writes).                                                                   |
+| `pm sync`                       | Fetch the project meta and report if it's behind; fast-forward when clean (writes).                                                                |
 | `pm init` / `pm adopt --survey` | Skeleton creation (writes); read-only survey of an existing project (`--plan`: its plan's draft).                                                  |
 | `pm dev`                        | Whether the plugin runs from a checkout (development mode), from where the script itself lives.                                                    |
 | `pm lock` / `pm unlock`         | Take or release a checkout's `.gitlock`, held by this session (writes); never someone else's. Locking adds it to `info/exclude` if not ignored.    |
@@ -222,7 +222,7 @@ Invoked as `/pm:<name>`:
 | `handoff`     | Before a compact or clear: checkpoint, nothing left only in context, then say which fits.                       |
 | `prune`       | Hygiene pass: fix what checks flag, collapse logs into snapshots, promote lessons and memory.                   |
 | `self-review` | Review the project system itself (rules, skills, checks), ranked; apply after go-ahead.                         |
-| `refresh`     | Catch a running session up on rules and meta that changed since it started.                                     |
+| `refresh`     | Catch a running session up on rules and project meta that changed since it started.                             |
 | `init`        | Create a project: interview, skeleton, config, first commit.                                                    |
 | `adopt`       | Convert an existing project: survey, mapping, go-ahead, one commit per step, checks clean.                      |
 | `upgrade`     | Bring the project up to the installed plugin: read the changelog in the gap, propose, apply per step, record.   |
@@ -285,7 +285,7 @@ A hook that blocks project meta edits during a major gap waits until sessions ar
 
 ## External docs
 
-Some projects keep docs outside the meta (a notes vault, a wiki) as people's reading surface.
+Some projects keep docs outside the project meta (a notes vault, a wiki) as people's reading surface.
 `/pm:init` and `/pm:adopt` ask whether there are any; if so they set `features.externalDocs` and record where they live and how they're edited in the coordinator's overlay.
 Workstream sessions list proposed doc changes under `## Doc updates` in their README; the coordinator applies them, or asks to, at milestones and checkpoints.
 The plugin carries only that routine: the mechanism (paths, tools, style) is the project's, in its overlays, templates and rules.
@@ -298,7 +298,7 @@ The plugin carries only that routine: the mechanism (paths, tools, style) is the
 | `PreCompact` (`manual`)                                       | If `pm dirty` finds unrecorded work, block once with what's missing; a second `/compact` goes through.                                                                                                                                        |
 | `PreCompact` (`auto`)                                         | Never block (a full context could wedge); steer the summary to keep the handoff state.                                                                                                                                                        |
 | `PreToolUse` (`Bash`)                                         | While `.gitlock` exists in a checkout and another session holds it, deny git writes there (best-effort parsing of the command line).                                                                                                          |
-| `PreToolUse` (`EnterWorktree`)                                | Deny unless `worktrees.switch` is on: switching the session's directory blocks edits to the meta. Where it's on, the core rules say to switch back before editing the meta.                                                                   |
+| `PreToolUse` (`EnterWorktree`)                                | Deny unless `worktrees.switch` is on: switching the session's directory blocks edits to the project meta. Where it's on, the core rules say to switch back before editing the project meta.                                                   |
 
 When the session-start hook couldn't export `PM_SESSION`, `pm lock` takes the session id from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in every shell command; a lock named `user@host` would block its own session.
 
@@ -317,7 +317,7 @@ Kept under 5,000 bytes, since every session pays for them:
 - Where a rule goes: always-apply in `AGENTS.md`, one domain's procedure in a skill or overlay, shared reference in `reference/`.
 - Git lock: `.gitlock` pauses local git operations from other sessions in a checkout. Used when doing git rebases, fast forwards, etc, to avoid two sessions clobbering each other.
   Others wait with a background watcher; people lock too; a stale lock is the user's to remove.
-- Never rewrite history in any repo, the meta included, without the user's consent; correct with `fixup!`/`amend!` commits.
+- Never rewrite history in any repo, the project meta included, without the user's consent; correct with `fixup!`/`amend!` commits.
   How much rewriting is fine differs by project and by person, so the core rule is the safe default, and a project's `AGENTS.md` or a user's own instructions loosen it.
 - Pull before a checkpoint, so two people's checkpoints of one workstream don't conflict. **[multi-user]**
 
@@ -332,7 +332,7 @@ Everything marked **[multi-user]** above, in one list:
 3. Decision IDs are names, not numbers.
 4. The go-ahead names who approves: whoever asked, or an owner.
 5. Attribution from each committer's config, never set by the plugin.
-6. Pull before every checkpoint; `pm sync` at session start warns when the meta is behind.
+6. Pull before every checkpoint; `pm sync` at session start warns when the project meta is behind.
 
 Unchanged: `.gitlock` is local and uncommitted; the coordinator is a session mode, not a person.
 

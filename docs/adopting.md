@@ -52,7 +52,7 @@ A later session resumes from it instead of surveying again.
 
 ## 3. Interview
 
-It asks only what the survey didn't settle, one question at a time, each with a recommended answer: the same questions as `/pm:init` (name, owner, where the meta lives, repos, external docs).
+It asks only what the survey didn't settle, one question at a time, each with a recommended answer: the same questions as `/pm:init` (name, owner, where the project meta lives, repos, external docs).
 
 ## 4. Plan and go-ahead
 

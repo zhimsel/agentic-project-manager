@@ -1,12 +1,12 @@
 ---
 name: workstream
-description: Start, checkpoint, hand off or close work on one workstream of a pm project - check the meta files, load only that workstream's context, report and wait for a go-ahead, keep its README and the STATUS.md row current while working, and leave a snapshot at the end. Use at the start of any session working on a workstream (/pm:workstream <name>), when the user says "wrap up", "checkpoint" or "handoff" in one, when creating a new workstream, or when one is finished and should be closed.
+description: Start, checkpoint, hand off or close work on one workstream of a pm project - check the project meta's files, load only that workstream's context, report and wait for a go-ahead, keep its README and the STATUS.md row current while working, and leave a snapshot at the end. Use at the start of any session working on a workstream (/pm:workstream <name>), when the user says "wrap up", "checkpoint" or "handoff" in one, when creating a new workstream, or when one is finished and should be closed.
 ---
 
 # project
 
 Usage: `/pm:workstream <name>`, or `/pm:workstream <name>: <instructions>` to start on given work.
-Run from the meta repo's root (the directory with `pm.conf`); paths below are relative to it.
+Run from the project meta's root (the directory with `pm.conf`); paths below are relative to it.
 The CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
 Read `.pm/overlays/workstream.md` first if it exists: the project's additions win over this file.
 
@@ -19,7 +19,7 @@ Read `.pm/overlays/workstream.md` first if it exists: the project's additions wi
    One clear match: say which and go on.
    Several or none: ask the user, offering the best matches (active ones in `STATUS.md` first); no name given: offer the in-progress ones.
 3. Read `STATUS.md` and `workstreams/<name>/README.md`; read other files only when the task needs them.
-   For each repo the workstream touches, read its own `AGENTS.md` or the tool's instructions file, since sessions start in the meta and don't load them.
+   For each repo the workstream touches, read its own `AGENTS.md` or the tool's instructions file, since sessions start in the project meta and don't load them.
    New workstream:
    1. Copy `.pm/templates/workstream/README.md` if it exists, else `${CLAUDE_PLUGIN_ROOT}/templates/workstream/README.md`, to `workstreams/<name>/README.md`.
    2. Replace every `<...>` placeholder.
@@ -35,7 +35,7 @@ Read `.pm/overlays/workstream.md` first if it exists: the project's additions wi
 - Record decisions as they're made, each with its reason: local ones in the README's `## Decisions`, cross-cutting ones in `DECISIONS.md` (a `###` entry under its short name, its `**Last changed:**` date under that, plus an index line).
   A decision that changes is edited in place.
 - Code goes on a branch in a worktree, beside the clone unless `AGENTS.md` or the user's instructions say otherwise; work there by absolute path.
-  A worktree inside the meta must be gitignored there.
+  A worktree inside the project meta must be gitignored there.
   Each branch gets a row in the README's `## Branches` table when it's created (state `open`, rows in landing order); set it to `merged` or `dropped` when it lands or is abandoned.
 - External docs (`features.externalDocs` in `pm.conf`): never edit them from here; list proposed changes under the README's `## Doc updates` (add the section if missing) for the coordinator.
 
@@ -49,7 +49,7 @@ On "wrap up", a finished milestone, or a long context; the `handoff` skill runs 
    Rewriting replaces all of it: carry over what still holds (access paths, keys' fingerprints, gotchas), or move lasting facts into Decisions, Tasks or a topic file first.
 3. Update the `STATUS.md` row (one line of state plus the next step) and "Waiting on" (`- <name>: <handle>: <what>`, matching the README's `**Waiting on:**` line); set "Last updated" to today.
    Small items with no workstream home go in `TODO.md`; delete finished ones there.
-4. Promote anything the session saved to the tool's memory into the meta (`AGENTS.md`, an overlay, the README), then delete the memory.
+4. Promote anything the session saved to the tool's memory into the project meta (`AGENTS.md`, an overlay, the README), then delete the memory.
 5. Run `pm check --facts` until it prints `check: OK`: it also compares the Branches table, cited hashes, dates and `repo:path` pointers with the repos on this machine.
 6. Commit in atomic groups (one workstream's update per commit), and push as `meta.push` allows.
 7. Self-improve: if this skill or `pm check` proved wrong, missing or a source of friction this session, or the user corrected how the work was done, fix it as the core rules say ("Skills improve themselves").
@@ -58,7 +58,7 @@ On "wrap up", a finished milestone, or a long context; the `handoff` skill runs 
 
 A finished workstream is compacted, not deleted: other files and code comments link into it, and git holds its history.
 
-1. Find links into it (`grep -rn 'workstreams/<name>/'` in the meta and the repos it touched).
+1. Find links into it (`grep -rn 'workstreams/<name>/'` in the project meta and the repos it touched).
 2. Move each open item to its new home (another README, `TODO.md`), and each lasting gotcha or runbook into the code repo's docs, beside the code.
 3. Rewrite the README as a closure record: `**Status:** done (closed <date>)`, `## Outcome` (what exists, where its config and runbooks live), `## Decisions` (one line each, with the reason), `## Where the leftovers went`, `## Handoff notes` ("Closed; nothing in progress"), and `## Doc updates` if any are pending.
 4. Keep topic files that are linked or still useful; delete finished raw work.

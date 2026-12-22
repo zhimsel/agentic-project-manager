@@ -72,7 +72,7 @@ What `pm check` enforces on a project's files, without changing them or contacti
 - **REQ-CHK-014** Decisions index: `DECISIONS.md` entry names MUST be unique, MUST NOT end in a date, and its index MUST list exactly the entries.
 - **REQ-CHK-015** Links: relative Markdown links MUST resolve; links inside code MUST be ignored.
 - **REQ-CHK-016** Bare IDs: where `check.bareIds.pattern` is set, an ID matching it MUST NOT be cited without its name in the files every session reads.
-- **REQ-CHK-017** Unrecorded meta: `pm check` SHOULD report the meta's uncommitted changes and unpushed commits as info.
+- **REQ-CHK-017** Unrecorded project meta: `pm check` SHOULD report the project meta's uncommitted changes and unpushed commits as info.
 
 ## Fact checks (FACT)
 
@@ -85,13 +85,13 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 - **REQ-FACT-005** Pushed: an `open` row's branch MUST be on the remote, with no unpushed commits.
 - **REQ-FACT-006** Behind base: an `open` row's branch more than `behindBase.max` commits behind its base MUST be reported.
 - **REQ-FACT-007** Done workstreams: a `done` workstream MUST NOT have `open` Branches rows.
-- **REQ-FACT-008** Unclaimed branches: branches no workstream claims SHOULD be reported as info, except the meta's own branch where `meta.mode` is `branch`.
+- **REQ-FACT-008** Unclaimed branches: branches no workstream claims SHOULD be reported as info, except the project meta's own branch where `meta.mode` is `branch`.
 - **REQ-FACT-009** Hashes: commit hashes cited in current text (7–12 or 40 hex characters in a code span) MUST resolve in some repo on the machine.
 - **REQ-FACT-010** Past dates: "until", "by", "due" and similar dates in current text MUST NOT be past.
 - **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` workstream.
 - **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file.
 
-- **REQ-FACT-013** Meta mode: `pm check --facts` MUST report a `meta.mode` of `branch` when no repo's clone on this machine shares the meta's git repository, and a `meta.mode` of `separate` when one does.
+- **REQ-FACT-013** Meta mode: `pm check --facts` MUST report a `meta.mode` of `branch` when no repo's clone on this machine shares the project meta's git repository, and a `meta.mode` of `separate` when one does.
 
 ## Init (INIT)
 
@@ -123,11 +123,11 @@ Moving an existing project to `pm`, with the user approving each step and nothin
 
 ## Session state (CTX)
 
-What `pm` tells a session about its project, and how it keeps the meta in step: context at start, sync to catch up, dirty before compacting or handing off.
+What `pm` tells a session about its project, and how it keeps the project meta in step: context at start, sync to catch up, dirty before compacting or handing off.
 
-- **REQ-CTX-001** Context contents: `pm context` MUST give the core rules, the adapter's glossary, who the session acts for, whether the meta is behind, and the count of open lessons.
+- **REQ-CTX-001** Context contents: `pm context` MUST give the core rules, the adapter's glossary, who the session acts for, whether the project meta is behind, and the count of open lessons.
 - **REQ-CTX-002** Context cap: `pm context` output MUST NOT exceed 10,000 characters.
-- **REQ-CTX-003** Sync: when the meta is behind and clean, `pm sync` MUST fast-forward it; if it has diverged, then `pm sync` MUST exit 1 without merging.
+- **REQ-CTX-003** Sync: when the project meta is behind and clean, `pm sync` MUST fast-forward it; if it has diverged, then `pm sync` MUST exit 1 without merging.
 - **REQ-CTX-004** Unrecorded work: `pm dirty` MUST report uncommitted or unpushed meta, and `open` branches with uncommitted or unpushed work, and exit 1 if there is any.
 
 ## Plugin upgrades (UPG)
@@ -169,12 +169,12 @@ Keeping sessions from writing to a git checkout while another holder works in it
 What the loaded rules and the shipped skills make every session do.
 
 - **REQ-RULE-001** Core rules size: `rules/core.md` SHOULD stay under 5,000 bytes, since every session pays for it.
-- **REQ-RULE-002** Overlays: every skill run inside an existing meta MUST read `.pm/overlays/<skill>.md` first.
+- **REQ-RULE-002** Overlays: every skill run inside an existing project meta MUST read `.pm/overlays/<skill>.md` first.
 - **REQ-RULE-003** Decisions by name: decisions MUST be identified by their short names, not numbers.
 - **REQ-RULE-004** Go-ahead: a session MUST NOT start a new milestone, workstream or larger task without a go-ahead from whoever asked for the work, or an owner. Verified by review: the core rules and skills say so.
-- **REQ-RULE-005** Pull before checkpoint: the checkpoint routine MUST pull the meta before committing. Verified by review: the `workstream` skill's checkpoint steps.
-- **REQ-RULE-006** Switch back: the core rules MUST say that a session switched into a worktree under `worktrees.switch` switches back before editing the meta.
-- **REQ-RULE-007** History: the core rules MUST forbid rewriting history in any repo, the meta included, without the user's consent, and MUST let a project's or user's own rules allow more. Verified by review: the core rules' Git section.
+- **REQ-RULE-005** Pull before checkpoint: the checkpoint routine MUST pull the project meta before committing. Verified by review: the `workstream` skill's checkpoint steps.
+- **REQ-RULE-006** Switch back: the core rules MUST say that a session switched into a worktree under `worktrees.switch` switches back before editing the project meta.
+- **REQ-RULE-007** History: the core rules MUST forbid rewriting history in any repo, the project meta included, without the user's consent, and MUST let a project's or user's own rules allow more. Verified by review: the core rules' Git section.
 
 ## Development mode (DEV)
 

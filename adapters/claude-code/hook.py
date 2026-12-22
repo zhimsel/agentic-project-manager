@@ -147,7 +147,7 @@ def pre_tool_use(data):
         root = pm_root(cwd)
         if root and not switch_allowed(root):
             emit("PreToolUse", permissionDecision="deny", permissionDecisionReason=(
-                "pm: switching this session into a worktree blocks edits to the meta, and this project "
+                "pm: switching this session into a worktree blocks edits to the project meta, and this project "
                 "doesn't allow it (worktrees.switch); work in the worktree by absolute path instead."))
         return 0
     if tool != "Bash":

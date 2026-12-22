@@ -1,13 +1,13 @@
 ---
 name: refresh
-description: Catch a long-running pm session up on rules and project meta that changed since it started - fast-forward the meta repo, list what changed (AGENTS.md, pm.conf, DECISIONS.md, overlays, STATUS.md, workstream READMEs), reread what the session depends on, and report what's different for it. Use when the user says the meta or rules changed, asks a session to "refresh", "catch up", "reload the rules" or "pull the latest meta", or types /pm:refresh [since].
+description: Catch a long-running pm session up on rules and project meta that changed since it started - fast-forward the project meta, list what changed (AGENTS.md, pm.conf, DECISIONS.md, overlays, STATUS.md, workstream READMEs), reread what the session depends on, and report what's different for it. Use when the user says the project meta or rules changed, asks a session to "refresh", "catch up", "reload the rules" or "pull the latest meta", or types /pm:refresh [since].
 ---
 
 # refresh
 
 Usage: `/pm:refresh` or `/pm:refresh <commit|date>`.
-Run from the meta repo's root.
-Read `.pm/overlays/refresh.md` first if it exists: the project's additions (for example, config outside the meta that sessions depend on) win over this file.
+Run from the project meta's root.
+Read `.pm/overlays/refresh.md` first if it exists: the project's additions (for example, config outside the project meta that sessions depend on) win over this file.
 Read-only apart from a fast-forward; it never edits, commits or rewrites anything.
 
 ## Steps
@@ -30,4 +30,4 @@ Read-only apart from a fast-forward; it never edits, commits or rewrites anythin
    - anything already done under the old rules that now conflicts: say so, and don't fix it without a go-ahead;
    - or, if nothing relevant changed, one line saying so.
 
-A refresh that misses something every session depends on (a new file, a config outside the meta) is a lesson: add it to the overlay, or to this skill as the core rules say.
+A refresh that misses something every session depends on (a new file, a config outside the project meta) is a lesson: add it to the overlay, or to this skill as the core rules say.

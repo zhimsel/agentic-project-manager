@@ -1,14 +1,14 @@
 ---
 name: prune
-description: Hygiene pass over a pm project's meta files - run pm check and fix what it flags, collapse handoffs that grew back into logs, trim STATUS rows and TODO.md, promote the tool's memory and open lessons, and report stale waiting items, branches and pending doc updates. Use when the user says "prune", "tidy the project files", "hygiene pass" or "clean up STATUS/TODO", when pm check flags issues a project session can't fix in its own scope, about weekly, or when the user types /pm:prune.
+description: Hygiene pass over a pm project's project meta's files - run pm check and fix what it flags, collapse handoffs that grew back into logs, trim STATUS rows and TODO.md, promote the tool's memory and open lessons, and report stale waiting items, branches and pending doc updates. Use when the user says "prune", "tidy the project files", "hygiene pass" or "clean up STATUS/TODO", when pm check flags issues a project session can't fix in its own scope, about weekly, or when the user types /pm:prune.
 ---
 
 # prune
 
 Usage: `/pm:prune` (the whole project) or `/pm:prune <workstream>`.
-Run from the meta repo's root, as the coordinator; the CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
+Run from the project meta's root, as the coordinator; the CLI is `${CLAUDE_PLUGIN_ROOT}/scripts/pm` (`pm` below).
 Read `.pm/overlays/prune.md` first if it exists: the project's additions win over this file.
-It edits the meta only, never code repos or external docs.
+It edits the project meta only, never code repos or external docs.
 
 ## Rule
 
@@ -18,7 +18,7 @@ Move it (to Decisions, Tasks, or a topic file beside the README) before deleting
 ## Steps
 
 1. `pm sync`, then `pm check --facts`; save its output.
-2. **Memory and lessons.** Promote what the session's tool saved to memory for this project into the meta (`AGENTS.md`, an overlay, a README), then delete it.
+2. **Memory and lessons.** Promote what the session's tool saved to memory for this project into the project meta (`AGENTS.md`, an overlay, a README), then delete it.
    Open entries in `.pm/lessons.md`: project-specific ones become overlay edits; generic ones stay for the maintainer (or go upstream in development mode).
 3. **Fix what `pm check` flags:**
    - Long handoff: rewrite it as the template's snapshot, moving lasting facts first.

@@ -141,7 +141,7 @@ class PreToolUseTest(HookTest):
         self.assertEqual(self.decision(self.run_hook("pre-tool-use", tool_name="EnterWorktree")), "deny")
         core = (REPO / "rules" / "core.md").read_text()
         self.assertIn("`worktrees.switch`", core)
-        self.assertIn("switch back before editing the meta", core)
+        self.assertIn("switch back before editing the project meta", core)
 
 
 class GitTargetsTest(unittest.TestCase):
