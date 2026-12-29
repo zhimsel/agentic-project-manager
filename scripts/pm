@@ -711,6 +711,12 @@ def check_bare_ids(root, report):
                 report("bareIds", f"{f.relative_to(root)}:{n}: {m.group(0)} cited alone; add its name")
 
 
+def gitignore_key(line):
+    """What a .gitignore line ignores, for telling whether a rule pm needs is
+    already there: `/raw/`, `raw/*` and `raw/**` all mean `raw`."""
+    return re.sub(r"/(\*\*?)?$", "", line.strip().lstrip("/"))
+
+
 def cmd_init(args):
     root = Path(args.path).resolve()
     if (root / CONFIG).exists():
@@ -764,9 +770,11 @@ def cmd_init(args):
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.exists():  # .gitignore
             have = dest.read_text(encoding="utf-8")
-            # `/.gitlock` in the root .gitignore already covers `.gitlock` there.
-            ignored = {l.strip().lstrip("/") for l in have.splitlines()}
-            missing = [l for l in text.splitlines() if l.lstrip("/") not in ignored]
+            # `/.gitlock` in the root .gitignore already covers `.gitlock` there, and
+            # `raw/*` covers `raw/`: appending `raw/` after it would re-ignore the
+            # directory and override negations such as `!raw/keep/`.
+            ignored = {gitignore_key(l) for l in have.splitlines()}
+            missing = [l for l in text.splitlines() if gitignore_key(l) not in ignored]
             if not missing:
                 continue
             text = have + ("" if have.endswith("\n") or not have else "\n") + "\n".join(missing) + "\n"

@@ -101,7 +101,7 @@ What `pm init` creates, and what it must never overwrite or commit.
 - **REQ-INIT-002** No overwrite: if `pm.conf` or any template file already exists, then `pm init` MUST refuse and change nothing.
 - **REQ-INIT-003** Keep existing: where `--keep-existing` is given, `pm init` MUST add only the missing files.
 - **REQ-INIT-004** Instructions file: `pm init` MUST create `AGENTS.md` and no tool-specific instructions file, and MUST NOT copy the core rules into the project.
-- **REQ-INIT-005** Local files ignored: `pm init` MUST gitignore `pm.local.conf`, `raw/` and `.gitlock`, adding to an existing `.gitignore` rather than replacing it.
+- **REQ-INIT-005** Local files ignored: `pm init` MUST gitignore `pm.local.conf`, `raw/` and `.gitlock`, adding to an existing `.gitignore` rather than replacing it, and skipping a line an existing rule already covers (`/raw/`, `raw/*` or `raw/**` cover `raw/`), so the existing rule's negations keep working.
 - **REQ-INIT-006** No machine paths committed: files `pm init` creates for committing MUST NOT contain the machine's paths.
 - **REQ-INIT-007** Repos recorded: the init skill MUST write a `[repo "<name>"]` section to `pm.conf` for each repo the user names, and each clone it finds on this machine as `repo.<name>.path` in `pm.local.conf`. Verified by review: an init run.
 - **REQ-INIT-008** Version recorded: `pm init` MUST set `plugin.version` in `pm.conf` to the installed plugin's `<major>.<minor>`.
