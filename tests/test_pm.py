@@ -768,6 +768,13 @@ class FactsTest(ProjectTest):
         result = self.facts()
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    # REQ-CHK-009 REQ-FACT-003
+    def test_cells_as_code_spans(self):
+        self.edit("workstreams/alpha/README.md", "| code | alpha-build | main | main     |",
+                  "| `code` | `alpha-build` | `main` | `main` |")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     # REQ-FACT-003
     def test_missing_worktree(self):
         self.code_git("worktree", "remove", str(self.worktree))
@@ -861,6 +868,11 @@ class FactsTest(ProjectTest):
     def test_past_date(self):
         self.handoff("finish by 2020-01-01.")
         self.assertFact("pastDates", "by 2020-01-01")
+
+    # REQ-FACT-010
+    def test_before_date_isnt_a_deadline(self):
+        self.handoff("only items last changed before 2020-01-01.")
+        self.assertNotIn("[pastDates]", self.facts().stdout)
 
     # REQ-FACT-011
     def test_waits_on_done(self):
