@@ -12,6 +12,31 @@ This changelog follows the [Common Changelog](https://common-changelog.org) form
 [Unreleased]: https://github.com/zhimsel/agentic-project-manager/compare/latest...HEAD
 [_UNRELEASED CHANGES_][Unreleased]
 
+## [0.2.1]
+
+### Changed
+
+- Say "the _project_ meta", not "the meta", in the core rules and skills ([`c132d68`])
+
+### Fixed
+
+- Read `` `repo:path:22-28,43` `` pointers as the file, and skip paths abbreviated with `...` ([#30])
+    - _A project that set `[check "pointers"] level = info` to work around this can drop the setting._
+- Don't re-add `.gitignore` lines that an existing rule already covers, in `pm init --keep-existing` ([#29])
+- Don't report "before <date>" as a past deadline in `pastDates` ([#31])
+- Read `## Branches` cells written as code spans without their backticks ([#32])
+- Report an all-digit `hashes` match that no repo has as info, not an error ([#33])
+    - _A project that set `[check "hashes"] level = info` for page or account IDs can drop the setting._
+
+[0.2.1]: https://github.com/zhimsel/agentic-project-manager/releases/tag/v0.2.1
+[`c132d68`]: https://github.com/zhimsel/agentic-project-manager/commit/c132d68aaa5b579a0967898a3d1c548934b0991f
+[`b5449fe`]: https://github.com/zhimsel/agentic-project-manager/commit/b5449feb7f1f5c6391bee5af781847134d5a4e70
+[#29]: https://github.com/zhimsel/agentic-project-manager/pull/29
+[#30]: https://github.com/zhimsel/agentic-project-manager/pull/30
+[#31]: https://github.com/zhimsel/agentic-project-manager/pull/31
+[#32]: https://github.com/zhimsel/agentic-project-manager/pull/32
+[#33]: https://github.com/zhimsel/agentic-project-manager/pull/33
+
 ## [0.2.0]
 
 > [!WARNING]
