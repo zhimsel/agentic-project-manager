@@ -130,6 +130,8 @@ Each workstream README gets a `## Branches` table; row order is landing order, a
 | infra    | claude-module | main         | main         | open  |
 ```
 
+A cell may be written as a code span (`` `infra` ``), as identifiers are everywhere else in the project meta; `pm` reads it without the backticks.
+
 Clone paths are per machine and always full (`repo.<name>.path` in `pm.local.conf`), so nothing machine-specific is committed; they're never built from a root directory plus the repo's name, since names and directories can hold any character a separator would use.
 Worktrees aren't configured at all: `pm` asks `git worktree list` where a branch is checked out, which is always current, so nothing can go stale.
 Where clones and worktrees usually live is prose (`AGENTS.md` or the user's own instructions) that helps a session find a clone; once found and used, its path is recorded.
