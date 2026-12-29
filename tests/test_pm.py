@@ -439,6 +439,20 @@ class InitTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((root / ".gitignore").read_text(), "/.gitlock\n/raw/\npm.local.conf\n")
 
+    # REQ-INIT-005
+    def test_gitignore_keeps_negations(self):
+        root = self.tmp / "meta"
+        root.mkdir()
+        (root / ".gitignore").write_text("raw/*\n!raw/keep/\n")
+        result = self.init(str(root))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((root / ".gitignore").read_text(), "raw/*\n!raw/keep/\n.gitlock\npm.local.conf\n")
+        subprocess.run(GIT + ["init", "-q"], cwd=root, check=True)
+        (root / "raw" / "keep").mkdir(parents=True)
+        (root / "raw" / "keep" / "x").write_text("x")
+        kept = subprocess.run(["git", "check-ignore", "-q", "raw/keep/x"], cwd=root)
+        self.assertEqual(kept.returncode, 1)
+
 
 class RemoteTest(ProjectTest):
     """The fixture project with a remote: a bare clone, and a second clone to push from."""
