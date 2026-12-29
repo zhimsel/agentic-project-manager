@@ -856,6 +856,14 @@ class FactsTest(ProjectTest):
         self.handoff("device `0123456789abcdef`, checksum `" + "d41d8cd98f00b204e9800998ecf8427e" + "`.")
         self.assertEqual(self.facts().returncode, 0, self.facts().stdout)
 
+    # REQ-FACT-009
+    def test_all_digits_is_info(self):
+        self.handoff("wiki page `12345678901`.")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("INFO [hashes]:", result.stdout)
+        self.assertIn("12345678901 isn't a commit", result.stdout)
+
     # REQ-FACT-010
     def test_past_date(self):
         self.handoff("finish by 2020-01-01.")

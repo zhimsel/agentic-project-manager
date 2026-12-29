@@ -145,7 +145,7 @@ Plain `pm check` checks the tables' shape (columns, known repos, states); `pm ch
 A repo with no clone on this machine is skipped, reported as info.
 It also checks text that claims to be current (`STATUS.md`, the reference directory, each README's Status and Depends lines, handoff and open tasks):
 
-- cited commit hashes resolve in some repo;
+- cited commit hashes resolve in some repo (one that's all digits and resolves nowhere is info: more likely a page or account ID);
 - "until"/"by" dates aren't past;
 - nothing waits on a `done` workstream;
 - `` `repo:path#heading` `` pointers name a file (and heading) on the repo's default branch (or its `pointerBranch`).
