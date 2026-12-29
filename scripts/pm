@@ -462,7 +462,13 @@ def check_facts(root, report, repos, readmes, statuses):
     for f, n, line in text:
         for h in HASH.findall(line):
             if not any(git("cat-file", "-e", f"{h}^{{commit}}", cwd=c, check=False).returncode == 0 for c in clones):
-                report("hashes", f"{f.relative_to(root)}:{n}: commit {h} isn't in any repo on this machine")
+                # All digits is more likely an ID (a wiki page, a cloud account) than a stale hash, but about 4% of
+                # short hashes are all digits too, so it's reported, not skipped.
+                if h.isdigit():
+                    report("hashes", f"{f.relative_to(root)}:{n}: {h} isn't a commit in any repo on this machine "
+                           f"(all digits, so maybe an ID, not a hash)", info=True)
+                else:
+                    report("hashes", f"{f.relative_to(root)}:{n}: commit {h} isn't in any repo on this machine")
         m = re.search(r"\b(until|by|before|ends?|expires?|due) (about |around )?(\d{4}-\d{2}-\d{2})", line)
         if m and m.group(3) < datetime.date.today().isoformat():
             report("pastDates", f"{f.relative_to(root)}:{n}: past date: {m.group(0)}")
