@@ -768,6 +768,13 @@ class FactsTest(ProjectTest):
         result = self.facts()
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    # REQ-CHK-009 REQ-FACT-003
+    def test_cells_as_code_spans(self):
+        self.edit("workstreams/alpha/README.md", "| code | alpha-build | main | main     |",
+                  "| `code` | `alpha-build` | `main` | `main` |")
+        result = self.facts()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     # REQ-FACT-003
     def test_missing_worktree(self):
         self.code_git("worktree", "remove", str(self.worktree))
