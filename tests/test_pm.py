@@ -854,6 +854,11 @@ class FactsTest(ProjectTest):
         self.handoff("finish by 2020-01-01.")
         self.assertFact("pastDates", "by 2020-01-01")
 
+    # REQ-FACT-010
+    def test_before_date_isnt_a_deadline(self):
+        self.handoff("only items last changed before 2020-01-01.")
+        self.assertNotIn("[pastDates]", self.facts().stdout)
+
     # REQ-FACT-011
     def test_waits_on_done(self):
         self.handoff("build it after beta.")
