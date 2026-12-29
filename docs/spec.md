@@ -89,7 +89,7 @@ What `pm check --facts` checks against the repos' clones and remotes: claims in 
 - **REQ-FACT-009** Hashes: commit hashes cited in current text (7–12 or 40 hex characters in a code span) MUST resolve in some repo on the machine.
 - **REQ-FACT-010** Past dates: "until", "by", "due" and similar dates in current text MUST NOT be past.
 - **REQ-FACT-011** Waits on done: current text MUST NOT wait on a `done` workstream.
-- **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file.
+- **REQ-FACT-012** Pointers: a `` `repo:path#heading` `` pointer MUST name a file on the repo's `pointerBranch` (default: its default branch) and, if it has a `#heading`, a heading in that file. A trailing line citation (`` `repo:path:22-28,43` ``) MUST be read as the file before it; a path abbreviated with `...` MUST NOT be checked.
 
 - **REQ-FACT-013** Meta mode: `pm check --facts` MUST report a `meta.mode` of `branch` when no repo's clone on this machine shares the project meta's git repository, and a `meta.mode` of `separate` when one does.
 

@@ -482,8 +482,11 @@ def check_facts(root, report, repos, readmes, statuses):
                 for repo, path, heading in pointer.findall(line):
                     where = f"{f.relative_to(root)}:{n}: `{repo}:{path}`"
                     ref = repos.pointer_ref(repo)
-                    if ref is None:
+                    # `.../file` abbreviates a path for a reader, so there's nothing to resolve.
+                    if ref is None or "..." in path:
                         continue
+                    # A line citation (`path:22-28,43`) names the file before the colon.
+                    path = re.sub(r":\d[\d,-]*$", "", path)
                     shown = git("show", f"{ref}:{path}", cwd=repos.clone(repo), check=False)
                     if shown.returncode:
                         report("pointers", f"{where}: no such file on {repo}'s {repos.pointer_branch(repo)}")
