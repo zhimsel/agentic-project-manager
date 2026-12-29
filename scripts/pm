@@ -463,7 +463,8 @@ def check_facts(root, report, repos, readmes, statuses):
         for h in HASH.findall(line):
             if not any(git("cat-file", "-e", f"{h}^{{commit}}", cwd=c, check=False).returncode == 0 for c in clones):
                 report("hashes", f"{f.relative_to(root)}:{n}: commit {h} isn't in any repo on this machine")
-        m = re.search(r"\b(until|by|before|ends?|expires?|due) (about |around )?(\d{4}-\d{2}-\d{2})", line)
+        # Not "before": "changed before <date>" describes history, not a deadline.
+        m = re.search(r"\b(until|by|ends?|expires?|due) (about |around )?(\d{4}-\d{2}-\d{2})", line)
         if m and m.group(3) < datetime.date.today().isoformat():
             report("pastDates", f"{f.relative_to(root)}:{n}: past date: {m.group(0)}")
 
