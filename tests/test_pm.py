@@ -855,6 +855,13 @@ class FactsTest(ProjectTest):
         self.assertFact("pointers", "no such file")
 
     # REQ-FACT-012
+    def test_pointer_line_citations(self):
+        self.handoff("see `code:README.md:3-5,9` and `code:.../deep/file.md:2`.")
+        self.assertNotIn("[pointers]", self.facts().stdout)
+        self.edit("workstreams/alpha/README.md", "`code:README.md:3-5,9`", "`code:docs/x.md:3`")
+        self.assertFact("pointers", "no such file")
+
+    # REQ-FACT-012
     def test_pointer_branch(self):
         self.code_git("checkout", "-q", "-b", "next")
         (self.clone / "NEXT.md").write_text("# next\n")
