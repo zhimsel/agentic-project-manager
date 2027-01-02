@@ -43,6 +43,12 @@ class SkillsTest(unittest.TestCase):
                 self.assertGreater(len(meta.get("description", "")), 50)
                 self.assertIn(f"/pm:{skill.name}", meta["description"])
 
+    # REQ-PLAT-012
+    def test_description_has_no_angle_brackets(self):
+        for skill in SKILLS:
+            with self.subTest(skill=skill.name):
+                self.assertNotRegex(frontmatter(skill / "SKILL.md")["description"], "[<>]")
+
     # REQ-RULE-002
     def test_reads_overlay(self):
         for skill in SKILLS:

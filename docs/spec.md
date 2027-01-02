@@ -37,6 +37,7 @@ What the plugin may depend on and how its files fit together, so it installs and
 - **REQ-PLAT-009** One version: `plugin.json`'s version MUST equal the newest `CHANGELOG.md` entry, and `marketplace.json` MUST NOT carry a version.
 - **REQ-PLAT-010** Changelog rules: `CHANGELOG.md` entries MUST follow "Releases" in `CONTRIBUTING.md`, which the changelog's header comment points to.
 - **REQ-PLAT-011** Python detection: `scripts/pm` run directly, and the adapter hooks, MUST run under the first of `python3` and `python` on the PATH that is Python 3.9+; if neither is, then they MUST fail with a message saying so.
+- **REQ-PLAT-012** Plain skill descriptions: a skill's description MUST NOT contain `<` or `>` (claude.ai strips them and warns about XML tags).
 
 ## Configuration (CONF)
 

@@ -1,6 +1,6 @@
 ---
 name: workstream
-description: Start, checkpoint, hand off or close work on one workstream of a pm project - check the project meta's files, load only that workstream's context, report and wait for a go-ahead, keep its README and the STATUS.md row current while working, and leave a snapshot at the end. Use at the start of any session working on a workstream (/pm:workstream <name>), when the user says "wrap up", "checkpoint" or "handoff" in one, when creating a new workstream, or when one is finished and should be closed.
+description: Start, checkpoint, hand off or close work on one workstream of a pm project - check the project meta's files, load only that workstream's context, report and wait for a go-ahead, keep its README and the STATUS.md row current while working, and leave a snapshot at the end. Use at the start of any session working on a workstream (/pm:workstream NAME), when the user says "wrap up", "checkpoint" or "handoff" in one, when creating a new workstream, or when one is finished and should be closed.
 ---
 
 # project
